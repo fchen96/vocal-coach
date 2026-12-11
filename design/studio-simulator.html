@@ -1,0 +1,1746 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Copie de Vocal Coach — Mélodie IA</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #07090E;
+      color: #F8FAFC;
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    /* Anneau de focus clavier haute visibilité (WCAG AA+) */
+    :focus-visible {
+      outline: 2px solid #38BDF8;
+      outline-offset: 2px;
+    }
+
+    .glass-panel {
+      background: rgba(17, 21, 30, 0.94);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    /* Boutons tactiles 3D style Duolingo */
+    .duo-btn {
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.15s ease, background-color 0.2s ease, opacity 0.2s ease;
+    }
+    .duo-btn:not(:disabled):active {
+      transform: translateY(3px);
+      border-bottom-width: 1px !important;
+    }
+
+    /* ================= ANIMATIONS DE MÉLODIE (60 FPS) ================= */
+    @keyframes float-idle {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-7px) rotate(1.4deg); }
+    }
+    @keyframes float-listen {
+      0%, 100% { transform: translateY(-2px) scale(1.015) rotate(-1.2deg); }
+      50% { transform: translateY(-10px) scale(1.035) rotate(1.6deg); }
+    }
+    @keyframes celebrate-jump {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      25% { transform: translateY(-14px) scale(1.06) rotate(-2.5deg); }
+      50% { transform: translateY(-4px) scale(1.02) rotate(2deg); }
+      75% { transform: translateY(-10px) scale(1.04) rotate(-1.5deg); }
+    }
+    @keyframes loading-bob {
+      0%, 100% { transform: translateY(0px) rotate(-3deg) scale(0.98); }
+      50% { transform: translateY(-11px) rotate(3deg) scale(1.02); }
+    }
+    @keyframes denied-knock {
+      0%, 100% { transform: translateX(0px) translateY(0px); }
+      20% { transform: translateX(-4px) translateY(-2px); }
+      40% { transform: translateX(4px) translateY(-2px); }
+      60% { transform: translateX(-3px) translateY(-2px); }
+      80% { transform: translateX(3px) translateY(-1px); }
+    }
+    @keyframes tail-sway {
+      0%, 100% { transform: rotate(-2.5deg); }
+      50% { transform: rotate(6deg); }
+    }
+    @keyframes mouth-talk {
+      0%, 100% { transform: scaleY(0.75) scaleX(1.05); }
+      40% { transform: scaleY(1.25) scaleX(0.92); }
+      75% { transform: scaleY(0.9) scaleX(1); }
+    }
+    @keyframes note-rise {
+      0% { opacity: 0; transform: translateY(8px) scale(0.75) rotate(-8deg); }
+      35% { opacity: 1; transform: translateY(-8px) scale(1.08) rotate(6deg); }
+      100% { opacity: 0; transform: translateY(-28px) scale(0.95) rotate(-5deg); }
+    }
+    @keyframes zzz-drift {
+      0% { opacity: 0; transform: translate(0, 4px) scale(0.75); }
+      50% { opacity: 0.95; transform: translate(8px, -10px) scale(1); }
+      100% { opacity: 0; transform: translate(16px, -22px) scale(1.15); }
+    }
+    @keyframes spin-slow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes ripple-expand {
+      0% { transform: scale(0.86); opacity: 0.55; }
+      100% { transform: scale(1.32); opacity: 0; }
+    }
+
+    .anim-idle { animation: float-idle 3.4s ease-in-out infinite; }
+    .anim-listening { animation: float-listen 2.1s ease-in-out infinite; }
+    .anim-happy { animation: celebrate-jump 0.85s ease-in-out infinite; }
+    .anim-loading { animation: loading-bob 1.2s ease-in-out infinite; }
+    .anim-denied { animation: denied-knock 1.6s ease-in-out infinite; }
+
+    .tail-sway {
+      transform-origin: 120px 152px;
+      animation: tail-sway 2.6s ease-in-out infinite;
+    }
+    .mouth-talking {
+      transform-origin: 120px 115px;
+      animation: mouth-talk 0.34s ease-in-out infinite;
+    }
+    .note-1 { animation: note-rise 2.1s ease-out infinite; }
+    .note-2 { animation: note-rise 2.1s ease-out 0.7s infinite; }
+    .note-3 { animation: note-rise 2.1s ease-out 1.3s infinite; }
+    .zzz-1 { animation: zzz-drift 2.4s ease-out infinite; }
+    .zzz-2 { animation: zzz-drift 2.4s ease-out 1.1s infinite; }
+    .loader-ring {
+      transform-origin: 120px 120px;
+      animation: spin-slow 3.5s linear infinite;
+    }
+    .aura-ripple-1 {
+      transform-origin: center;
+      animation: ripple-expand 2.2s ease-out infinite;
+    }
+    .aura-ripple-2 {
+      transform-origin: center;
+      animation: ripple-expand 2.2s ease-out 1.1s infinite;
+    }
+
+    /* Respect de la préférence système de réduction des mouvements */
+    @media (prefers-reduced-motion: reduce) {
+      .anim-idle,
+      .anim-listening,
+      .anim-happy,
+      .anim-loading,
+      .anim-denied,
+      .tail-sway,
+      .mouth-talking,
+      .note-1,
+      .note-2,
+      .note-3,
+      .zzz-1,
+      .zzz-2,
+      .loader-ring,
+      .aura-ripple-1,
+      .aura-ripple-2,
+      .animate-pulse {
+        animation: none !important;
+      }
+      .side-drawer,
+      .accordion-content,
+      .duo-btn {
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    /* Tiroir latéral gauche -> droite */
+    .side-drawer {
+      transition: transform 0.34s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.24s ease;
+      transform: translateX(-100%);
+      pointer-events: none;
+      opacity: 0;
+    }
+    .side-drawer.open {
+      transform: translateX(0%);
+      pointer-events: auto;
+      opacity: 1;
+    }
+
+    /* Accordéons fluides (grid-template-rows: 0fr -> 1fr) */
+    .accordion-content {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .accordion-content.is-open {
+      grid-template-rows: 1fr;
+    }
+    .accordion-inner {
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    /* Curseurs personnalisés accessibles */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(255, 255, 255, 0.16);
+      height: 7px;
+      border-radius: 999px;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #38BDF8;
+      cursor: pointer;
+      border: 3px solid #0F141E;
+      box-shadow: 0 2px 8px rgba(56, 189, 248, 0.45);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #38BDF8;
+      cursor: pointer;
+      border: 3px solid #0F141E;
+      box-shadow: 0 2px 8px rgba(56, 189, 248, 0.45);
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col lg:flex-row items-center justify-center p-4 lg:p-8 gap-6 lg:gap-8 bg-[#07090E]">
+
+  <!-- ======================================================================= -->
+  <!-- COLONNE GAUCHE : SIMULATEUR D'ÉTATS & VOIX (320px sur desktop)          -->
+  <!-- ======================================================================= -->
+  <aside aria-label="Simulateur d'états et de voix"
+         class="w-full max-w-[390px] lg:w-[320px] glass-panel rounded-3xl p-5 flex flex-col gap-5 order-2 lg:order-1 shadow-2xl shrink-0">
+    <div class="flex items-start justify-between gap-2 border-b border-white/10 pb-3.5">
+      <div class="min-w-0">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-sky-400">Studio de test</span>
+          <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-sky-500/15 text-sky-300 border border-sky-400/30">
+            Copie de Vocal Coach • v2 Auditée
+          </span>
+        </div>
+        <h2 class="text-base font-extrabold text-white leading-tight mt-1">Simulateur d'États & Voix</h2>
+      </div>
+      <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">
+        60 FPS
+      </span>
+    </div>
+
+    <!-- 1. Grille 2x3 des 6 états de l'application -->
+    <div class="space-y-2">
+      <p class="text-xs font-bold text-zinc-200">1. États système de l'application</p>
+      <div class="grid grid-cols-2 gap-2" role="group" aria-label="Sélecteur d'état système">
+        <button onclick="setAppState('listening')" data-state="listening" class="state-btn min-h-[44px] px-3 rounded-xl text-xs font-semibold text-left flex items-center gap-2 bg-white/15 text-white border border-white/25 transition">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0 animate-pulse"></span>
+          <span class="truncate">Écoute active</span>
+        </button>
+        <button onclick="setAppState('speaking')" data-state="speaking" class="state-btn min-h-[44px] px-3 rounded-xl text-xs font-semibold text-left flex items-center gap-2 bg-white/5 text-zinc-300 border border-white/10 hover:bg-white/10 transition">
+          <span class="w-2 h-2 rounded-full bg-sky-400 shrink-0"></span>
+          <span class="truncate">Coach parle</span>
+        </button>
+        <button onclick="setAppState('muted')" data-state="muted" class="state-btn min-h-[44px] px-3 rounded-xl text-xs font-semibold text-left flex items-center gap-2 bg-white/5 text-zinc-300 border border-white/10 hover:bg-white/10 transition">
+          <span class="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span>
+          <span class="truncate">Micro coupé</span>
+        </button>
+        <button onclick="setAppState('loading')" data-state="loading" class="state-btn min-h-[44px] px-3 rounded-xl text-xs font-semibold text-left flex items-center gap-2 bg-white/5 text-zinc-300 border border-white/10 hover:bg-white/10 transition">
+          <span class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+          <span class="truncate">Chargement</span>
+        </button>
+        <button onclick="setAppState('denied')" data-state="denied" class="state-btn min-h-[44px] px-3 rounded-xl text-xs font-semibold text-left flex items-center gap-2 bg-white/5 text-zinc-300 border border-white/10 hover:bg-white/10 transition">
+          <span class="w-2 h-2 rounded-full bg-orange-500 shrink-0"></span>
+          <span class="truncate">Refus micro</span>
+        </button>
+        <button onclick="setAppState('offline')" data-state="offline" class="state-btn min-h-[44px] px-3 rounded-xl text-xs font-semibold text-left flex items-center gap-2 bg-white/5 text-zinc-300 border border-white/10 hover:bg-white/10 transition">
+          <span class="w-2 h-2 rounded-full bg-red-500 shrink-0"></span>
+          <span class="truncate">Hors-ligne</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 2. Test de justesse vocale (-50 à +50 cents) -->
+    <div class="space-y-2.5 pt-3 border-t border-white/10">
+      <div class="flex items-center justify-between">
+        <label for="sim-pitch-slider" class="text-xs font-bold text-zinc-200">2. Test de justesse vocale</label>
+        <span id="sim-cents-display" class="text-xs font-extrabold text-emerald-400 tabular-nums">0 cents</span>
+      </div>
+      <div class="space-y-1.5">
+        <input id="sim-pitch-slider" type="range" min="-50" max="50" value="0"
+               aria-label="Simulation de l'écart de justesse en cents"
+               class="w-full block"
+               oninput="updatePitchFromSlider(this.value)">
+        <div class="flex justify-between text-[10.5px] text-zinc-400 font-semibold">
+          <span>-50c (Trop bas)</span>
+          <span class="text-emerald-400">±8c (Cible)</span>
+          <span>+50c (Trop haut)</span>
+        </div>
+      </div>
+      <button onclick="simulateInTune()" class="w-full min-h-[44px] px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center justify-center gap-2 transition active:scale-95">
+        <span aria-hidden="true">✨</span>
+        <span>Simuler chant juste</span>
+      </button>
+    </div>
+
+    <!-- 3. Sélecteur rapide de niveau -->
+    <div class="space-y-2 pt-3 border-t border-white/10">
+      <p class="text-xs font-bold text-zinc-200">3. Niveau de Mélodie</p>
+      <div class="grid grid-cols-3 gap-2" role="group" aria-label="Sélecteur rapide de niveau">
+        <button onclick="selectLevel(1)" id="sim-lvl-1" class="min-h-[44px] px-2 rounded-xl text-xs font-bold border border-white/10 bg-white/5 text-emerald-300 hover:bg-white/10 transition whitespace-nowrap">
+          Niv. 1 Vert
+        </button>
+        <button onclick="selectLevel(2)" id="sim-lvl-2" class="min-h-[44px] px-2 rounded-xl text-xs font-bold border border-pink-400/50 bg-pink-500/20 text-white transition whitespace-nowrap">
+          Niv. 2 Violet
+        </button>
+        <button onclick="selectLevel(3)" id="sim-lvl-3" class="min-h-[44px] px-2 rounded-xl text-xs font-bold border border-white/10 bg-white/5 text-sky-300 hover:bg-white/10 transition whitespace-nowrap">
+          Niv. 3 Bleu
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ======================================================================= -->
+  <!-- COLONNE DROITE : GABARIT IPHONE 15 PRO RESPONSIVE (max 390px x 820px)   -->
+  <!-- ======================================================================= -->
+  <main class="relative w-full max-w-[390px] h-[min(820px,calc(100dvh-2rem))] min-h-[680px] rounded-[48px] bg-[#1B202C] p-[10px] shadow-[0_25px_90px_rgba(0,0,0,0.95),0_0_0_1px_rgba(255,255,255,0.14)] order-1 lg:order-2 shrink-0">
+    
+    <!-- Écran intérieur -->
+    <div id="phone-screen" class="relative w-full h-full rounded-[38px] bg-[#0F141E] overflow-hidden flex flex-col justify-between">
+      
+      <!-- Halo d'ambiance dynamique selon le niveau -->
+      <div id="ambient-glow" class="absolute inset-0 pointer-events-none transition-all duration-700"
+           style="background: radial-gradient(circle at 50% 48%, rgba(168, 85, 247, 0.22) 0%, rgba(15, 20, 30, 0) 70%);">
+      </div>
+
+      <!-- Dynamic Island + Barre de statut iOS -->
+      <div class="absolute top-0 inset-x-0 z-30 pt-3 px-6 flex items-center justify-between text-[11px] font-bold text-white/90 pointer-events-none" aria-hidden="true">
+        <span>09:41</span>
+        <div class="w-[114px] h-[30px] bg-black rounded-full border border-white/[0.08] flex items-center justify-end px-3 shadow-inner">
+          <span id="mic-privacy-dot" class="w-2 h-2 rounded-full bg-emerald-400 transition-opacity duration-300"></span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M12 20.5c4.1 0 7.9-1.6 10.7-4.4l-2.1-2.1c-2.3 2.3-5.3 3.5-8.6 3.5s-6.3-1.2-8.6-3.5l-2.1 2.1c2.8 2.8 6.6 4.4 10.7 4.4zm0-6c2.5 0 4.8-1 6.5-2.7l-2.1-2.1c-1.2 1.2-2.7 1.8-4.4 1.8s-3.2-.6-4.4-1.8l-2.1 2.1c1.7 1.7 4 2.7 6.5 2.7zm0-6c.9 0 1.7.3 2.3.9L12 11.7 9.7 9.4c.6-.6 1.4-.9 2.3-.9z"/></svg>
+          <div class="w-5 h-2.5 rounded-[3px] border border-white/40 p-[1px] flex items-center">
+            <div class="w-full h-full bg-emerald-400 rounded-[1px]"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- =================================================================== -->
+      <!-- 1. TOP HEADER (px-5 pt-12 pb-2 flex items-center justify-between)    -->
+      <!-- =================================================================== -->
+      <header class="relative z-20 px-5 pt-12 pb-2 flex items-center justify-between gap-2">
+        <!-- Bouton Pilule Transparent 'Menu' -->
+        <button id="menu-trigger-btn" onclick="openSideMenu()" aria-label="Ouvrir le menu principal" aria-haspopup="dialog" aria-expanded="false"
+                class="min-h-[44px] px-4 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/15 backdrop-blur-md flex items-center justify-center gap-2 text-white transition active:scale-95 shrink-0">
+          <svg class="w-4 h-4 text-sky-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h12"/>
+          </svg>
+          <span class="text-xs font-extrabold tracking-tight whitespace-nowrap">Menu</span>
+        </button>
+
+        <!-- Deux boîtes compactes séparées à droite : Série & Niveau -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="openSideMenu('scores')" aria-label="Série de jours de pratique : 5 jours"
+                  class="min-h-[44px] px-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/15 backdrop-blur-md flex items-center justify-center gap-1.5 transition active:scale-95">
+            <span class="text-xs leading-none" aria-hidden="true">🔥</span>
+            <span id="header-streak-pill" class="text-xs font-extrabold text-amber-300 whitespace-nowrap">5 j</span>
+          </button>
+
+          <button onclick="openSideMenu('level')" aria-label="Niveau actuel de Mélodie"
+                  class="min-h-[44px] px-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/15 backdrop-blur-md flex items-center justify-center transition active:scale-95">
+            <span id="header-level-pill" class="text-xs font-extrabold text-pink-300 whitespace-nowrap">Niv. 2</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- =================================================================== -->
+      <!-- 2. ZONE CENTRALE : ACCORDEUR, MASCOTTE MÉLODIE & SOUS-TITRE COACH   -->
+      <!-- =================================================================== -->
+      <section class="relative z-10 flex-1 px-5 flex flex-col items-center justify-between py-1.5 min-h-0">
+
+        <!-- Carte Accordeur de Justesse (Masquée en 'Refus micro' et 'Chargement') -->
+        <div id="pitch-tuner-card" class="w-full rounded-2xl bg-white/[0.04] border border-white/10 backdrop-blur-md px-4 py-2.5 transition-all duration-300">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <div class="flex items-center gap-2 min-w-0">
+              <span id="pitch-target-dot" class="w-2 h-2 rounded-full bg-sky-400 shrink-0"></span>
+              <span id="pitch-target-label" class="text-xs font-extrabold text-white truncate">Sol4 • 392 Hz</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span id="pitch-cents-label" aria-live="polite" class="text-[11px] font-bold text-zinc-400 tabular-nums">0 cents</span>
+              <span id="pitch-valid-badge" class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[10px] font-extrabold whitespace-nowrap">
+                Juste ✓
+              </span>
+            </div>
+          </div>
+
+          <!-- Barre horizontale de justesse avec zone centrale vert émeraude -->
+          <div class="relative w-full h-3 rounded-full bg-black/50 border border-white/10 overflow-hidden">
+            <!-- Zone cible centrale (±8 cents) -->
+            <div class="absolute inset-y-0 left-[42%] right-[42%] bg-emerald-500/35 border-x border-emerald-400/60"></div>
+            <!-- Repère central exact -->
+            <div class="absolute inset-y-0 left-1/2 -translate-x-1/2 w-[1.5px] bg-emerald-300/80"></div>
+            <!-- Curseur mobile de hauteur vocale -->
+            <div id="pitch-cursor" class="absolute top-0.5 bottom-0.5 w-3 rounded-full bg-emerald-400 shadow-[0_0_10px_#34D399] transition-all duration-100"
+                 style="left: calc(50% - 6px);"></div>
+          </div>
+
+          <!-- Barre de progression de tenue vocale en temps réel (État Succès) -->
+          <div class="mt-2 flex items-center justify-between text-[10.5px]">
+            <span class="text-zinc-400 font-semibold">Stabilité cible : <span class="text-zinc-200 font-bold">12.0s</span></span>
+            <span id="hold-timer-badge" class="font-extrabold text-emerald-300 tabular-nums">Tenue : 0.0s</span>
+          </div>
+        </div>
+
+        <!-- Bannière Hors-ligne (Visible uniquement dans l'état 'offline') -->
+        <div id="offline-banner" role="status" class="hidden w-full rounded-xl bg-amber-500/15 border border-amber-400/40 px-3 py-1.5 flex items-center justify-center gap-2 text-center mt-1.5">
+          <span class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+          <span class="text-[11px] font-bold text-amber-200 truncate">Mode hors-ligne • Accordeur local actif</span>
+        </div>
+
+        <!-- Scène Hero : Mascotte Mélodie SVG Unifiée sur 3 Niveaux -->
+        <div onclick="handleMelodyTap()"
+             onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();handleMelodyTap();}"
+             role="button" tabindex="0"
+             aria-label="Interagir avec la mascotte Mélodie"
+             class="relative w-[228px] h-[228px] sm:w-[240px] sm:h-[240px] flex items-center justify-center cursor-pointer my-auto shrink-0 rounded-full">
+
+          <!-- Ondes d'aura réactives (Écoute active / Coach parle) -->
+          <div id="aura-rings" class="absolute inset-4 pointer-events-none">
+            <div id="aura-ring-1" class="aura-ripple-1 absolute inset-0 rounded-full border-2 border-pink-400/35"></div>
+            <div id="aura-ring-2" class="aura-ripple-2 absolute inset-0 rounded-full border-2 border-purple-400/25"></div>
+          </div>
+
+          <!-- Personnage Mélodie Animé -->
+          <div id="melody-character" class="relative z-10 w-[224px] h-[224px] sm:w-[236px] sm:h-[236px] anim-listening">
+            <svg viewBox="0 0 240 240" class="w-full h-full overflow-visible drop-shadow-[0_14px_24px_rgba(0,0,0,0.5)]" role="img" aria-label="Illustration animée de Mélodie la sirène coach vocal">
+              <defs>
+                <!-- Dégradé Peau Chibi Unifié -->
+                <radialGradient id="skinGrad" cx="38%" cy="30%" r="68%">
+                  <stop offset="0%" stop-color="#FFE2EA"/>
+                  <stop offset="65%" stop-color="#FFCAD8"/>
+                  <stop offset="100%" stop-color="#F7A1C4"/>
+                </radialGradient>
+
+                <!-- Niveau 1 : Vert Lagon (#10B981 / #34D399) -->
+                <linearGradient id="hairLvl1" x1="15%" y1="10%" x2="85%" y2="90%">
+                  <stop offset="0%" stop-color="#6EE7B7"/>
+                  <stop offset="52%" stop-color="#10B981"/>
+                  <stop offset="100%" stop-color="#047857"/>
+                </linearGradient>
+                <linearGradient id="tailLvl1" x1="20%" y1="10%" x2="85%" y2="90%">
+                  <stop offset="0%" stop-color="#34D399"/>
+                  <stop offset="100%" stop-color="#059669"/>
+                </linearGradient>
+                <linearGradient id="finLvl1" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#A7F3D0"/>
+                  <stop offset="100%" stop-color="#34D399"/>
+                </linearGradient>
+
+                <!-- Niveau 2 : Violet Récif (#A855F7 / #EC4899) -->
+                <linearGradient id="hairLvl2" x1="15%" y1="10%" x2="85%" y2="90%">
+                  <stop offset="0%" stop-color="#F472B6"/>
+                  <stop offset="50%" stop-color="#A855F7"/>
+                  <stop offset="100%" stop-color="#6D28D9"/>
+                </linearGradient>
+                <linearGradient id="tailLvl2" x1="20%" y1="10%" x2="85%" y2="90%">
+                  <stop offset="0%" stop-color="#A855F7"/>
+                  <stop offset="62%" stop-color="#EC4899"/>
+                  <stop offset="100%" stop-color="#FB923C"/>
+                </linearGradient>
+                <linearGradient id="finLvl2" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#F472B6"/>
+                  <stop offset="100%" stop-color="#FB923C"/>
+                </linearGradient>
+
+                <!-- Niveau 3 : Bleu Abyssal (#38BDF8 / #6366F1 / #FBBF24) -->
+                <linearGradient id="hairLvl3" x1="15%" y1="10%" x2="85%" y2="90%">
+                  <stop offset="0%" stop-color="#38BDF8"/>
+                  <stop offset="48%" stop-color="#6366F1"/>
+                  <stop offset="100%" stop-color="#312E81"/>
+                </linearGradient>
+                <linearGradient id="tailLvl3" x1="20%" y1="10%" x2="85%" y2="90%">
+                  <stop offset="0%" stop-color="#38BDF8"/>
+                  <stop offset="55%" stop-color="#6366F1"/>
+                  <stop offset="100%" stop-color="#6EE7B7"/>
+                </linearGradient>
+                <linearGradient id="finLvl3" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#38BDF8"/>
+                  <stop offset="50%" stop-color="#6EE7B7"/>
+                  <stop offset="100%" stop-color="#FBBF24"/>
+                </linearGradient>
+              </defs>
+
+              <!-- 1. CHEVELURE ARRIÈRE & PARTICULES SELON LE NIVEAU -->
+              <!-- Niveau 1 : Deux boucles menthe-émeraude + bulles d'eau -->
+              <g id="hair-back-1" class="hidden">
+                <path d="M84,90 C56,95 50,134 76,146 C94,154 146,154 164,146 C190,134 184,95 156,90 Z"
+                      fill="url(#hairLvl1)" stroke="#141928" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="44" cy="76" r="9" fill="#A7F3D0" fill-opacity="0.35" stroke="#34D399" stroke-width="2"/>
+                <circle cx="41" cy="73" r="2.2" fill="#FFFFFF" opacity="0.85"/>
+                <circle cx="62" cy="54" r="5" fill="#A7F3D0" fill-opacity="0.45" stroke="#34D399" stroke-width="1.8"/>
+                <circle cx="192" cy="84" r="7.5" fill="#A7F3D0" fill-opacity="0.35" stroke="#34D399" stroke-width="2"/>
+                <circle cx="76" cy="186" r="8" fill="#A7F3D0" fill-opacity="0.3" stroke="#34D399" stroke-width="1.8"/>
+              </g>
+
+              <!-- Niveau 2 : Chevelure ondulée magenta-violet + ondes sonores -->
+              <g id="hair-back-2">
+                <path d="M76,86 C42,92 34,142 66,158 C88,168 152,168 174,158 C206,142 198,92 164,86 Z"
+                      fill="url(#hairLvl2)" stroke="#141928" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M188,78 Q198,90 188,102 M196,72 Q210,90 196,108" fill="none" stroke="#EC4899" stroke-width="2.4" stroke-linecap="round"/>
+                <path d="M52,144 Q42,156 52,168 M44,138 Q30,156 44,174" fill="none" stroke="#A855F7" stroke-width="2.4" stroke-linecap="round"/>
+              </g>
+
+              <!-- Niveau 3 : Grande chevelure cosmique indigo-cyan + étoiles -->
+              <g id="hair-back-3" class="hidden">
+                <path d="M72,80 C28,84 18,140 50,164 C78,184 162,184 190,164 C222,140 212,84 168,80 Z"
+                      fill="url(#hairLvl3)" stroke="#141928" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="54" cy="122" r="3" fill="#FBBF24"/>
+                <circle cx="46" cy="144" r="4.8" fill="none" stroke="#FBBF24" stroke-width="1.8"/>
+                <circle cx="186" cy="122" r="3" fill="#FBBF24"/>
+                <circle cx="194" cy="144" r="4.8" fill="none" stroke="#FBBF24" stroke-width="1.8"/>
+                <path d="M56,48 L59,55 L66,58 L59,61 L56,68 L53,61 L46,58 L53,55 Z" fill="#FBBF24"/>
+                <path d="M184,48 L187,55 L194,58 L187,61 L184,68 L181,61 L174,58 L181,55 Z" fill="#FBBF24"/>
+                <path d="M78,196 L81,203 L88,206 L81,209 L78,216 L75,209 L68,206 L75,203 Z" fill="#38BDF8"/>
+              </g>
+
+              <!-- 2. SILHOUETTE DE CORPS UNIFIÉE (QUEUE, NAGEOIRES & BUSTE) -->
+              <g class="tail-sway">
+                <!-- Nageoires de hanches progressives -->
+                <g id="hip-fins-1" class="hidden">
+                  <path d="M98,153 L89,163 L100,163 Z" fill="url(#finLvl1)" stroke="#141928" stroke-width="2.5" stroke-linejoin="round"/>
+                  <path d="M142,153 L151,163 L140,163 Z" fill="url(#finLvl1)" stroke="#141928" stroke-width="2.5" stroke-linejoin="round"/>
+                </g>
+                <g id="hip-fins-2">
+                  <path d="M98,153 L85,167 L100,166 Z" fill="url(#finLvl2)" stroke="#141928" stroke-width="2.5" stroke-linejoin="round"/>
+                  <path d="M142,153 L155,167 L140,166 Z" fill="url(#finLvl2)" stroke="#141928" stroke-width="2.5" stroke-linejoin="round"/>
+                </g>
+                <g id="hip-fins-3" class="hidden">
+                  <path d="M97,152 L80,170 L100,168 Z" fill="url(#finLvl3)" stroke="#141928" stroke-width="2.8" stroke-linejoin="round"/>
+                  <path d="M143,152 L160,170 L140,168 Z" fill="url(#finLvl3)" stroke="#141928" stroke-width="2.8" stroke-linejoin="round"/>
+                </g>
+
+                <!-- Queue de sirène unifiée -->
+                <path id="mermaid-tail-body" d="M99,154 C95,182 115,202 152,204 C136,184 134,166 141,154 Z"
+                      fill="url(#tailLvl2)" stroke="#141928" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+                <!-- Écailles fines -->
+                <path d="M108,167 Q113,172 118,167 M121,169 Q126,174 131,169 M114,179 Q119,184 124,179"
+                      fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.45"/>
+
+                <!-- Nageoire caudale -->
+                <path id="mermaid-caudal-fin" d="M149,202 C164,192 183,196 185,209 C186,217 171,218 158,212 C166,223 160,234 151,232 C141,230 141,214 149,202 Z"
+                      fill="url(#finLvl2)" stroke="#141928" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </g>
+
+              <!-- Buste & Haut en coquillages -->
+              <path d="M101,126 L139,126 L141,155 L99,155 Z"
+                    fill="url(#skinGrad)" stroke="#141928" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <g id="shell-bra">
+                <ellipse cx="111" cy="139" rx="9" ry="7" fill="#FB923C" stroke="#141928" stroke-width="2.5"/>
+                <path d="M111,133 L111,145" stroke="#141928" stroke-width="1.8" stroke-linecap="round" opacity="0.35"/>
+                <ellipse cx="129" cy="139" rx="9" ry="7" fill="#FB923C" stroke="#141928" stroke-width="2.5"/>
+                <path d="M129,133 L129,145" stroke="#141928" stroke-width="1.8" stroke-linecap="round" opacity="0.35"/>
+              </g>
+
+              <!-- 3. BRAS & ÉVOLUTION DU MICRO -->
+              <!-- Niveau 1 : Micro simple tenu à deux mains -->
+              <g id="arms-mic-1" class="hidden">
+                <path d="M101,132 Q86,144 108,150" fill="none" stroke="#141928" stroke-width="10.5" stroke-linecap="round"/>
+                <path d="M101,132 Q86,144 108,150" fill="none" stroke="url(#skinGrad)" stroke-width="5" stroke-linecap="round"/>
+                <path d="M139,132 Q154,144 132,150" fill="none" stroke="#141928" stroke-width="10.5" stroke-linecap="round"/>
+                <path d="M139,132 Q154,144 132,150" fill="none" stroke="url(#skinGrad)" stroke-width="5" stroke-linecap="round"/>
+                <g transform="translate(120, 134) rotate(12)">
+                  <rect x="-4" y="9" width="8" height="21" rx="3.5" fill="#10B981" stroke="#141928" stroke-width="2.5"/>
+                  <rect x="-5" y="7" width="10" height="3.5" rx="1.5" fill="#A7F3D0" stroke="#141928" stroke-width="2"/>
+                  <circle cx="0" cy="2" r="8.5" fill="#64748B" stroke="#141928" stroke-width="2.8"/>
+                  <path d="M-7.5,2 L7.5,2" stroke="#A7F3D0" stroke-width="2"/>
+                </g>
+              </g>
+
+              <!-- Niveau 2 : Micro studio tenu d'une main avec assurance -->
+              <g id="arms-mic-2">
+                <path d="M139,132 Q164,126 164,102" fill="none" stroke="#141928" stroke-width="10.5" stroke-linecap="round"/>
+                <path d="M139,132 Q164,126 164,102" fill="none" stroke="url(#skinGrad)" stroke-width="5" stroke-linecap="round"/>
+                <path d="M101,132 Q78,144 96,152" fill="none" stroke="#141928" stroke-width="10.5" stroke-linecap="round"/>
+                <path d="M101,132 Q78,144 96,152" fill="none" stroke="url(#skinGrad)" stroke-width="5" stroke-linecap="round"/>
+                <g transform="translate(96, 126) rotate(22)">
+                  <rect x="-4" y="9" width="8" height="21" rx="3.5" fill="#A855F7" stroke="#141928" stroke-width="2.5"/>
+                  <rect x="-5" y="7" width="10" height="3.5" rx="1.5" fill="#FBBF24" stroke="#141928" stroke-width="2"/>
+                  <circle cx="0" cy="2" r="8.5" fill="#64748B" stroke="#141928" stroke-width="2.8"/>
+                  <path d="M-7.5,2 L7.5,2" stroke="#EC4899" stroke-width="2"/>
+                </g>
+              </g>
+
+              <!-- Niveau 3 : Micro studio doré avec aura -->
+              <g id="arms-mic-3" class="hidden">
+                <path d="M139,132 Q166,120 168,94" fill="none" stroke="#141928" stroke-width="10.5" stroke-linecap="round"/>
+                <path d="M139,132 Q166,120 168,94" fill="none" stroke="url(#skinGrad)" stroke-width="5" stroke-linecap="round"/>
+                <path d="M101,132 Q78,144 96,152" fill="none" stroke="#141928" stroke-width="10.5" stroke-linecap="round"/>
+                <path d="M101,132 Q78,144 96,152" fill="none" stroke="url(#skinGrad)" stroke-width="5" stroke-linecap="round"/>
+                <g transform="translate(96, 126) rotate(22)">
+                  <circle cx="0" cy="4" r="15" fill="#FBBF24" opacity="0.25"/>
+                  <rect x="-4" y="9" width="8" height="21" rx="3.5" fill="#F59E0B" stroke="#141928" stroke-width="2.5"/>
+                  <rect x="-5" y="7" width="10" height="3.5" rx="1.5" fill="#38BDF8" stroke="#141928" stroke-width="2"/>
+                  <circle cx="0" cy="2" r="8.5" fill="#FBBF24" stroke="#141928" stroke-width="2.8"/>
+                  <path d="M-7.5,2 L7.5,2" stroke="#0284C7" stroke-width="2"/>
+                </g>
+              </g>
+
+              <!-- Posture Muet : Mains levées près des écouteurs -->
+              <g id="arms-muted" class="hidden">
+                <path d="M101,132 Q74,118 74,98" fill="none" stroke="#141928" stroke-width="10.5" stroke-linecap="round"/>
+                <path d="M101,132 Q74,118 74,98" fill="none" stroke="url(#skinGrad)" stroke-width="5" stroke-linecap="round"/>
+                <path d="M139,132 Q166,118 166,98" fill="none" stroke="#141928" stroke-width="10.5" stroke-linecap="round"/>
+                <path d="M139,132 Q166,118 166,98" fill="none" stroke="url(#skinGrad)" stroke-width="5" stroke-linecap="round"/>
+              </g>
+
+              <!-- 4. TÊTE & VISAGE CHIBI UNIFIÉS + CASQUE ÉVOLUTIF -->
+              <g id="melody-head">
+                <ellipse cx="120" cy="96" rx="43" ry="37" fill="url(#skinGrad)" stroke="#141928" stroke-width="3.5"/>
+
+                <!-- Frange en M -->
+                <path id="hair-bangs" d="M77,92 C78,56 162,56 163,92 C146,84 130,80 120,73 C110,80 94,84 77,92 Z"
+                      fill="url(#hairLvl2)" stroke="#141928" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+                <!-- Casque Niveau 1 : Serre-tête perle & mini-coquillages -->
+                <g id="headset-level-1" class="hidden">
+                  <path d="M77,92 C80,62 160,62 163,92" fill="none" stroke="#ECFDF5" stroke-width="4.5" stroke-linecap="round"/>
+                  <circle cx="75" cy="96" r="8.5" fill="#A7F3D0" stroke="#141928" stroke-width="2.8"/>
+                  <circle cx="75" cy="96" r="3.5" fill="#FFFFFF"/>
+                  <circle cx="165" cy="96" r="8.5" fill="#A7F3D0" stroke="#141928" stroke-width="2.8"/>
+                  <circle cx="165" cy="96" r="3.5" fill="#FFFFFF"/>
+                  <circle cx="120" cy="67" r="6.5" fill="#FFFFFF" stroke="#141928" stroke-width="2.5"/>
+                </g>
+
+                <!-- Casque Niveau 2 : Casque studio blanc-rose + étoile de mer dorée -->
+                <g id="headset-level-2">
+                  <path d="M76,92 C79,60 161,60 164,92" fill="none" stroke="#141928" stroke-width="9" stroke-linecap="round"/>
+                  <path d="M76,92 C79,60 161,60 164,92" fill="none" stroke="#F8FAFC" stroke-width="5" stroke-linecap="round"/>
+                  <rect x="68" y="84" width="13" height="24" rx="6.5" fill="#EC4899" stroke="#141928" stroke-width="3"/>
+                  <rect x="72" y="89" width="4" height="14" rx="2" fill="#FBCFE8"/>
+                  <rect x="159" y="84" width="13" height="24" rx="6.5" fill="#EC4899" stroke="#141928" stroke-width="3"/>
+                  <rect x="164" y="89" width="4" height="14" rx="2" fill="#FBCFE8"/>
+                  <polygon points="154,54 158,63 168,64 161,71 163,81 154,76 145,81 147,71 140,64 150,63"
+                           fill="#FBBF24" stroke="#141928" stroke-width="2.5" stroke-linejoin="round"/>
+                </g>
+
+                <!-- Casque Niveau 3 : Casque ailé bleu nuit/cyan + couronne royale à 3 pointes -->
+                <g id="headset-level-3" class="hidden">
+                  <path d="M76,92 C79,60 161,60 164,92" fill="none" stroke="#141928" stroke-width="9.5" stroke-linecap="round"/>
+                  <path d="M76,92 C79,60 161,60 164,92" fill="none" stroke="#1E293B" stroke-width="5.5" stroke-linecap="round"/>
+                  <path d="M68,88 L56,80 L64,94 Z" fill="#FBBF24" stroke="#141928" stroke-width="2.2" stroke-linejoin="round"/>
+                  <path d="M172,88 L184,80 L176,94 Z" fill="#FBBF24" stroke="#141928" stroke-width="2.2" stroke-linejoin="round"/>
+                  <rect x="68" y="84" width="13" height="24" rx="6.5" fill="#0F172A" stroke="#141928" stroke-width="3"/>
+                  <rect x="72" y="89" width="4" height="14" rx="2" fill="#38BDF8"/>
+                  <rect x="159" y="84" width="13" height="24" rx="6.5" fill="#0F172A" stroke="#141928" stroke-width="3"/>
+                  <rect x="164" y="89" width="4" height="14" rx="2" fill="#38BDF8"/>
+                  <polygon points="103,64 106,47 113,55 120,42 127,55 134,47 137,64"
+                           fill="#FBBF24" stroke="#141928" stroke-width="2.8" stroke-linejoin="round"/>
+                  <circle cx="120" cy="56" r="2.2" fill="#38BDF8"/>
+                </g>
+
+                <!-- Joues rosées & taches de rousseur étoilées (Niv 3) -->
+                <ellipse cx="92" cy="106" rx="6.5" ry="4" fill="#F43F5E" opacity="0.45"/>
+                <ellipse cx="148" cy="106" rx="6.5" ry="4" fill="#F43F5E" opacity="0.45"/>
+                <g id="diva-freckles" class="hidden" fill="#FBBF24">
+                  <circle cx="88" cy="100" r="2"/>
+                  <circle cx="94" cy="102" r="1.5"/>
+                  <circle cx="152" cy="100" r="2"/>
+                  <circle cx="146" cy="102" r="1.5"/>
+                </g>
+
+                <!-- Sourcils -->
+                <g id="eyebrows-normal" stroke="#141928" stroke-width="2.2" stroke-linecap="round" fill="none">
+                  <path d="M95,84 Q102,80 109,84"/>
+                  <path d="M131,84 Q138,80 145,84"/>
+                </g>
+                <g id="eyebrows-worried" class="hidden" stroke="#141928" stroke-width="2.2" stroke-linecap="round" fill="none">
+                  <path d="M94,86 Q102,81 109,82"/>
+                  <path d="M131,82 Q138,81 146,86"/>
+                </g>
+
+                <!-- Grands yeux expressifs bleu nuit avec double reflet blanc et cils latéraux -->
+                <g id="eyes-open">
+                  <circle cx="102" cy="96" r="8.5" fill="#141928"/>
+                  <circle id="iris-left" cx="102" cy="97.5" r="5" fill="#3B0764"/>
+                  <circle cx="105" cy="92.5" r="3.2" fill="#FFFFFF"/>
+                  <circle cx="99" cy="99" r="1.5" fill="#FFFFFF"/>
+                  <path d="M91.5,93 L95,95 M92.5,89 L96,92" stroke="#141928" stroke-width="2" stroke-linecap="round"/>
+
+                  <circle cx="138" cy="96" r="8.5" fill="#141928"/>
+                  <circle id="iris-right" cx="138" cy="97.5" r="5" fill="#3B0764"/>
+                  <circle cx="141" cy="92.5" r="3.2" fill="#FFFFFF"/>
+                  <circle cx="135" cy="99" r="1.5" fill="#FFFFFF"/>
+                  <path d="M148.5,93 L145,95 M147.5,89 L144,92" stroke="#141928" stroke-width="2" stroke-linecap="round"/>
+                </g>
+
+                <!-- Yeux fermés joyeux -->
+                <g id="eyes-happy" class="hidden" fill="none" stroke="#141928" stroke-width="3" stroke-linecap="round">
+                  <path d="M94,98 Q102,89 110,98"/>
+                  <path d="M130,98 Q138,89 146,98"/>
+                </g>
+
+                <!-- Yeux fermés endormis -->
+                <g id="eyes-closed-sleep" class="hidden" fill="none" stroke="#141928" stroke-width="3" stroke-linecap="round">
+                  <path d="M94,95 Q102,103 110,95"/>
+                  <path d="M130,95 Q138,103 146,95"/>
+                </g>
+
+                <!-- Bouches -->
+                <g id="mouth-happy-open">
+                  <path d="M111,111 Q120,113 129,111 Q128,122 120,122 Q112,122 111,111 Z"
+                        fill="#881337" stroke="#141928" stroke-width="2.4" stroke-linejoin="round"/>
+                  <path d="M114,119 Q120,116 126,119 Q123,122 120,122 Q117,122 114,119 Z" fill="#FB7185"/>
+                </g>
+                <g id="mouth-confident-smile" class="hidden">
+                  <path d="M112,112 Q120,120 128,112" fill="none" stroke="#141928" stroke-width="2.8" stroke-linecap="round"/>
+                </g>
+                <g id="mouth-serene-smile" class="hidden">
+                  <path d="M113,113 Q120,119 127,113" fill="none" stroke="#141928" stroke-width="2.6" stroke-linecap="round"/>
+                </g>
+                <g id="mouth-sing-oval" class="hidden mouth-talking">
+                  <ellipse cx="120" cy="115" rx="6" ry="7.5" fill="#881337" stroke="#141928" stroke-width="2.4"/>
+                  <ellipse cx="120" cy="119" rx="3.5" ry="2.5" fill="#FB7185"/>
+                </g>
+                <path id="mouth-worried" class="hidden" d="M113,118 Q120,113 127,118"
+                      fill="none" stroke="#141928" stroke-width="2.8" stroke-linecap="round"/>
+              </g>
+
+              <!-- 5. ACCESSOIRES D'ÉTATS -->
+              <!-- Notes dorées flottantes -->
+              <g id="floating-notes" fill="#FBBF24" stroke="#141928" stroke-width="1.4">
+                <text x="34" y="84" font-size="22" font-weight="900" class="note-1">♪</text>
+                <text x="190" y="76" font-size="24" font-weight="900" class="note-2">♫</text>
+                <text x="196" y="156" font-size="19" font-weight="900" class="note-3">♩</text>
+              </g>
+
+              <!-- zZ endormis -->
+              <g id="sleep-zzz" class="hidden" fill="#94A3B8" font-weight="900">
+                <text x="166" y="74" font-size="18" class="zzz-1">z</text>
+                <text x="180" y="58" font-size="24" class="zzz-2">Z</text>
+              </g>
+
+              <!-- Diapason lumineux & anneau rotatif (Chargement) -->
+              <g id="loading-overlay" class="hidden">
+                <circle cx="120" cy="120" r="108" fill="none" stroke="#38BDF8" stroke-width="4"
+                        stroke-dasharray="28 18" stroke-linecap="round" class="loader-ring"/>
+                <g transform="translate(182, 54) rotate(18)">
+                  <path d="M-6,-14 V0 A6,6 0 0,0 6,0 V-14 M0,6 V18" fill="none" stroke="#38BDF8" stroke-width="3.5" stroke-linecap="round"/>
+                </g>
+              </g>
+
+              <!-- Bulle de verre verrouillée + cadenas (Refus micro) -->
+              <g id="locked-bubble-overlay" class="hidden">
+                <circle cx="120" cy="120" r="108" fill="rgba(251, 191, 36, 0.08)" stroke="#FBBF24" stroke-width="3.5" stroke-dasharray="10 6"/>
+                <g transform="translate(166, 152)">
+                  <rect x="0" y="10" width="26" height="20" rx="5" fill="#F59E0B" stroke="#141928" stroke-width="2.5"/>
+                  <path d="M6,10 V6 A7,7 0 0,1 20,6 V10" fill="none" stroke="#FDE68A" stroke-width="3.5" stroke-linecap="round"/>
+                </g>
+              </g>
+
+              <!-- Bouée de sauvetage positionnée proprement en bas à gauche (Hors-ligne) -->
+              <g id="offline-overlay" class="hidden" transform="translate(64, 188) rotate(-14)">
+                <ellipse cx="0" cy="0" rx="22" ry="9" fill="#F8FAFC" stroke="#141928" stroke-width="2.6"/>
+                <ellipse cx="0" cy="0" rx="10" ry="4" fill="#0F141E" stroke="#141928" stroke-width="2"/>
+                <path d="M-16,-3 L-9,-1 M9,1 L16,3 M-2,-9 L-2,-4 M2,4 L2,9" stroke="#EF4444" stroke-width="4" stroke-linecap="round"/>
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Bulle Sous-titre du Coach (max 2 lignes) + CTA Autoriser micro -->
+        <div class="w-full flex flex-col items-center justify-center">
+          <div class="w-full rounded-2xl bg-white/[0.06] border border-white/12 backdrop-blur-md px-4 py-2.5 text-center shadow-lg">
+            <p id="coach-caption" aria-live="polite" class="text-[13px] leading-snug text-slate-100 font-semibold line-clamp-2">
+              « Chante un <span class="text-emerald-300 font-extrabold">Sol4</span> tenu, j'écoute ta justesse ! »
+            </p>
+          </div>
+
+          <button id="grant-mic-cta" onclick="setAppState('listening')"
+                  class="hidden mt-2.5 duo-btn min-h-[46px] px-5 rounded-2xl bg-amber-400 border-b-4 border-amber-600 text-slate-950 text-xs font-extrabold flex items-center justify-center gap-2 shadow-lg whitespace-nowrap">
+            <span aria-hidden="true">🎙️</span>
+            <span>Autoriser le micro</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- 3. BARRE D'ACTION INFÉRIEURE (px-5 pb-8 grid grid-cols-2 gap-3)     -->
+      <!-- =================================================================== -->
+      <footer class="relative z-20 px-5 pb-7 pt-2 grid grid-cols-2 gap-3">
+        <!-- Bouton Gauche : Désactiver / Activer / Autoriser le micro -->
+        <button id="bottom-mic-btn" onclick="handlePrimaryMicButton()"
+                class="duo-btn w-full h-[54px] px-2.5 rounded-2xl bg-emerald-500 border-b-4 border-emerald-700 text-slate-950 text-[11.5px] font-extrabold flex items-center justify-center gap-1.5 shadow-lg">
+          <span id="bottom-mic-dot" class="w-2 h-2 rounded-full bg-slate-950 animate-pulse shrink-0"></span>
+          <span id="bottom-mic-label" class="whitespace-nowrap leading-none">Désactiver le micro</span>
+        </button>
+
+        <!-- Bouton Droit : Exercice suivant / Interrompre -->
+        <button id="bottom-action-btn" onclick="handleSecondaryAction()"
+                class="duo-btn w-full h-[54px] px-2.5 rounded-2xl bg-white/[0.08] border border-white/12 border-b-4 border-b-white/20 text-white text-[11.5px] font-extrabold flex items-center justify-center gap-1.5">
+          <svg id="bottom-action-icon" class="w-3.5 h-3.5 text-sky-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7"/>
+          </svg>
+          <span id="bottom-action-label" class="whitespace-nowrap leading-none">Exercice suivant</span>
+        </button>
+      </footer>
+
+      <!-- BACKDROP TIROIR LATÉRAL (Classe Tailwind valide backdrop-blur-sm) -->
+      <div id="drawer-backdrop" onclick="closeSideMenu()" class="hidden absolute inset-0 bg-black/75 backdrop-blur-sm z-30"></div>
+
+      <!-- =================================================================== -->
+      <!-- 4. TIROIR LATÉRAL GAUCHE -> DROITE ('Menu' avec 5 Accordéons)       -->
+      <!-- =================================================================== -->
+      <aside id="side-menu-drawer"
+             role="dialog" aria-modal="true" aria-label="Menu principal" aria-hidden="true" inert
+             class="side-drawer absolute inset-y-0 left-0 z-40 w-[88%] max-w-[344px] glass-panel border-r border-white/15 flex flex-col shadow-2xl">
+        <!-- En-tête du Menu -->
+        <div class="pt-12 pb-3.5 px-5 flex items-center justify-between gap-3 border-b border-white/10 shrink-0">
+          <div class="min-w-0">
+            <h2 class="text-lg font-extrabold text-white leading-tight">Menu</h2>
+            <p class="text-[11px] text-zinc-400 truncate">Scores, niveaux, objectifs & coach</p>
+          </div>
+          <button id="close-drawer-btn" onclick="closeSideMenu()" aria-label="Fermer le menu"
+                  class="w-[44px] h-[44px] rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center text-white text-sm font-bold shrink-0 transition active:scale-95">
+            ✕
+          </button>
+        </div>
+
+        <!-- 5 Sections Accordéons dans l'ordre exact -->
+        <div class="flex-1 overflow-y-auto no-scrollbar px-4 py-4 space-y-3">
+
+          <!-- 1. TABLEAU DES SCORES (Ouvert par défaut) -->
+          <div class="rounded-2xl bg-white/[0.04] border border-white/10 overflow-hidden">
+            <button onclick="toggleAccordion('acc-scores')" aria-expanded="true"
+                    class="w-full min-h-[50px] px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-white/[0.04] transition">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="text-base shrink-0 leading-none" aria-hidden="true">📊</span>
+                <span class="text-xs font-extrabold text-white truncate">Tableau des scores</span>
+              </div>
+              <svg id="chev-acc-scores" class="w-4 h-4 text-zinc-400 shrink-0 transition-transform duration-200 rotate-180" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div id="acc-scores" class="accordion-content is-open">
+              <div class="accordion-inner">
+                <div class="px-4 pb-4 pt-2 border-t border-white/[0.07]">
+                  <div class="grid grid-cols-2 gap-2.5">
+                    <div class="bg-black/30 border border-white/[0.07] rounded-xl p-3 flex flex-col items-center justify-center text-center min-h-[68px]">
+                      <span id="kpi-accuracy" class="text-base font-extrabold text-emerald-400 leading-tight tabular-nums">86%</span>
+                      <span class="text-[11px] text-zinc-400 mt-1 leading-tight">Justesse</span>
+                    </div>
+                    <div class="bg-black/30 border border-white/[0.07] rounded-xl p-3 flex flex-col items-center justify-center text-center min-h-[68px]">
+                      <span id="kpi-max-hold" class="text-base font-extrabold text-amber-400 leading-tight tabular-nums">12.4s</span>
+                      <span class="text-[11px] text-zinc-400 mt-1 leading-tight">Tenue max</span>
+                    </div>
+                    <div class="bg-black/30 border border-white/[0.07] rounded-xl p-3 flex flex-col items-center justify-center text-center min-h-[68px]">
+                      <span id="kpi-streak" class="text-base font-extrabold text-sky-400 leading-tight">5 jours</span>
+                      <span class="text-[11px] text-zinc-400 mt-1 leading-tight">Série</span>
+                    </div>
+                    <div class="bg-black/30 border border-white/[0.07] rounded-xl p-3 flex flex-col items-center justify-center text-center min-h-[68px]">
+                      <span id="kpi-steps" class="text-base font-extrabold text-white leading-tight">4/9</span>
+                      <span class="text-[11px] text-zinc-400 mt-1 leading-tight">Étapes</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. NIVEAU DE MÉLODIE -->
+          <div class="rounded-2xl bg-white/[0.04] border border-white/10 overflow-hidden">
+            <button onclick="toggleAccordion('acc-level')" aria-expanded="false"
+                    class="w-full min-h-[50px] px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-white/[0.04] transition">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="text-base shrink-0 leading-none" aria-hidden="true">🧜‍♀️</span>
+                <div class="min-w-0">
+                  <span class="block text-xs font-extrabold text-white truncate">Niveau de Mélodie</span>
+                  <span id="level-badge-label" class="block text-[10.5px] font-bold text-pink-400 truncate mt-0.5">Niveau 2 • Violet Récif</span>
+                </div>
+              </div>
+              <svg id="chev-acc-level" class="w-4 h-4 text-zinc-400 shrink-0 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div id="acc-level" class="accordion-content">
+              <div class="accordion-inner">
+                <div class="px-4 pb-4 pt-2.5 border-t border-white/[0.07] space-y-2">
+                  <button onclick="selectLevel(1)" id="lvl-btn-1"
+                          class="w-full min-h-[52px] px-3 py-2.5 rounded-xl border border-white/10 bg-white/[0.04] flex items-center justify-between gap-2.5 text-left transition">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <span class="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-400/35 flex items-center justify-center text-sm shrink-0" aria-hidden="true">🫧</span>
+                      <div class="min-w-0">
+                        <span class="block text-xs font-extrabold text-white truncate">Niveau 1 • Vert Lagon</span>
+                        <span class="block text-[10.5px] text-emerald-300 truncate">Débutant • Souffle & pose</span>
+                      </div>
+                    </div>
+                    <span id="lvl-check-1" class="w-5 h-5 rounded-full border border-white/25 flex items-center justify-center text-[10px] font-extrabold shrink-0"></span>
+                  </button>
+
+                  <button onclick="selectLevel(2)" id="lvl-btn-2"
+                          class="w-full min-h-[52px] px-3 py-2.5 rounded-xl border border-pink-400/60 bg-pink-500/15 flex items-center justify-between gap-2.5 text-left transition">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <span class="w-8 h-8 rounded-xl bg-pink-500/25 border border-pink-400/45 flex items-center justify-center text-sm shrink-0" aria-hidden="true">⭐</span>
+                      <div class="min-w-0">
+                        <span class="block text-xs font-extrabold text-white truncate">Niveau 2 • Violet Récif</span>
+                        <span class="block text-[10.5px] text-pink-300 truncate">Intermédiaire • Justesse</span>
+                      </div>
+                    </div>
+                    <span id="lvl-check-2" class="w-5 h-5 rounded-full bg-pink-400 text-slate-950 flex items-center justify-center text-[10px] font-extrabold shrink-0">✓</span>
+                  </button>
+
+                  <button onclick="selectLevel(3)" id="lvl-btn-3"
+                          class="w-full min-h-[52px] px-3 py-2.5 rounded-xl border border-white/10 bg-white/[0.04] flex items-center justify-between gap-2.5 text-left transition">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <span class="w-8 h-8 rounded-xl bg-sky-500/20 border border-sky-400/35 flex items-center justify-center text-sm shrink-0" aria-hidden="true">👑</span>
+                      <div class="min-w-0">
+                        <span class="block text-xs font-extrabold text-white truncate">Niveau 3 • Bleu Abyssal</span>
+                        <span class="block text-[10.5px] text-sky-300 truncate">Expert • Diva a cappella</span>
+                      </div>
+                    </div>
+                    <span id="lvl-check-3" class="w-5 h-5 rounded-full border border-white/25 flex items-center justify-center text-[10px] font-extrabold shrink-0"></span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. OBJECTIFS -->
+          <div class="rounded-2xl bg-white/[0.04] border border-white/10 overflow-hidden">
+            <button onclick="toggleAccordion('acc-goals')" aria-expanded="false"
+                    class="w-full min-h-[50px] px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-white/[0.04] transition">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="text-base shrink-0 leading-none" aria-hidden="true">🎯</span>
+                <span class="text-xs font-extrabold text-white truncate">Objectifs</span>
+                <span id="goals-counter-badge" class="px-2 py-0.5 rounded-full bg-white/10 text-[10px] font-bold text-zinc-300 shrink-0">1/3</span>
+              </div>
+              <svg id="chev-acc-goals" class="w-4 h-4 text-zinc-400 shrink-0 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div id="acc-goals" class="accordion-content">
+              <div class="accordion-inner">
+                <div class="px-4 pb-4 pt-2.5 border-t border-white/[0.07] space-y-2.5">
+                  <div class="flex items-center gap-2">
+                    <label for="new-goal-input" class="sr-only">Nouvel objectif vocal</label>
+                    <input id="new-goal-input" type="text" maxlength="90" placeholder="Ajouter un objectif..."
+                           onkeydown="if(event.key==='Enter') addGoal()"
+                           class="flex-1 min-w-0 h-[44px] px-3 rounded-xl bg-black/45 border border-white/15 text-xs text-white placeholder-zinc-400">
+                    <button onclick="addGoal()" aria-label="Ajouter l'objectif"
+                            class="duo-btn w-[44px] h-[44px] shrink-0 rounded-xl bg-amber-400 border-b-4 border-amber-600 text-slate-950 text-base font-black flex items-center justify-center">
+                      +
+                    </button>
+                  </div>
+                  <div id="goals-list" class="space-y-2"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. TABLEAU D'APPRENTISSAGE -->
+          <div class="rounded-2xl bg-white/[0.04] border border-white/10 overflow-hidden">
+            <button onclick="toggleAccordion('acc-learning')" aria-expanded="false"
+                    class="w-full min-h-[50px] px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-white/[0.04] transition">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="text-base shrink-0 leading-none" aria-hidden="true">🗺️</span>
+                <span class="text-xs font-extrabold text-white truncate">Tableau d'apprentissage</span>
+              </div>
+              <svg id="chev-acc-learning" class="w-4 h-4 text-zinc-400 shrink-0 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div id="acc-learning" class="accordion-content">
+              <div class="accordion-inner">
+                <div class="px-4 pb-4 pt-2.5 border-t border-white/[0.07] space-y-2">
+                  <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-between gap-2.5">
+                    <div class="min-w-0">
+                      <span class="block text-xs font-bold text-white truncate">1. Respiration & pose</span>
+                      <span class="block text-[10px] text-zinc-300 truncate">Soutien diaphragmatique</span>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 text-[10px] font-bold whitespace-nowrap shrink-0">Validé</span>
+                  </div>
+
+                  <div class="p-3 rounded-xl bg-pink-500/15 border border-pink-400/35 flex items-center justify-between gap-2.5">
+                    <div class="min-w-0">
+                      <span class="block text-xs font-bold text-white truncate">2. Tenue de note 12s</span>
+                      <span class="block text-[10px] text-pink-200/90 truncate">Stabilité sur Sol4</span>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-md bg-pink-500/25 text-pink-200 text-[10px] font-bold whitespace-nowrap shrink-0">En cours</span>
+                  </div>
+
+                  <div class="p-3 rounded-xl bg-black/30 border border-white/[0.06] flex items-center justify-between gap-2.5 opacity-80">
+                    <div class="min-w-0">
+                      <span class="block text-xs font-semibold text-zinc-200 truncate">3. Morceau par cœur</span>
+                      <span class="block text-[10px] text-zinc-400 truncate">Chant sans paroles</span>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-md bg-white/10 text-zinc-300 text-[10px] font-semibold whitespace-nowrap shrink-0">À venir</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 5. VOIX COACH (Tout en bas) -->
+          <div class="rounded-2xl bg-white/[0.04] border border-white/10 overflow-hidden">
+            <button onclick="toggleAccordion('acc-coach')" aria-expanded="false"
+                    class="w-full min-h-[50px] px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-white/[0.04] transition">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="text-base shrink-0 leading-none" aria-hidden="true">🎙️</span>
+                <span class="text-xs font-extrabold text-white truncate">Voix Coach</span>
+              </div>
+              <svg id="chev-acc-coach" class="w-4 h-4 text-zinc-400 shrink-0 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div id="acc-coach" class="accordion-content">
+              <div class="accordion-inner">
+                <div class="px-4 pb-4 pt-2.5 border-t border-white/[0.07] space-y-4">
+                  <!-- Grille 2x2 des timbres vocaux -->
+                  <div class="space-y-2">
+                    <span class="block text-[11px] font-bold uppercase tracking-wider text-zinc-300">Timbre vocal</span>
+                    <div class="grid grid-cols-2 gap-2">
+                      <button onclick="selectCoachVoice(this, 'Chaleureuse')" class="voice-opt min-h-[52px] p-2.5 rounded-xl border border-sky-400/60 bg-sky-500/15 flex flex-col justify-center text-left transition">
+                        <span class="text-[11.5px] font-extrabold text-white leading-tight truncate">Chaleureuse</span>
+                        <span class="text-[10px] text-sky-200/90 truncate mt-0.5">Ronde & posée</span>
+                      </button>
+                      <button onclick="selectCoachVoice(this, 'Dynamique')" class="voice-opt min-h-[52px] p-2.5 rounded-xl border border-white/10 bg-black/30 flex flex-col justify-center text-left transition">
+                        <span class="text-[11.5px] font-extrabold text-zinc-200 leading-tight truncate">Dynamique</span>
+                        <span class="text-[10px] text-zinc-400 truncate mt-0.5">Énergique</span>
+                      </button>
+                      <button onclick="selectCoachVoice(this, 'Douce')" class="voice-opt min-h-[52px] p-2.5 rounded-xl border border-white/10 bg-black/30 flex flex-col justify-center text-left transition">
+                        <span class="text-[11.5px] font-extrabold text-zinc-200 leading-tight truncate">Douce</span>
+                        <span class="text-[10px] text-zinc-400 truncate mt-0.5">Apaisante</span>
+                      </button>
+                      <button onclick="selectCoachVoice(this, 'Lyrique')" class="voice-opt min-h-[52px] p-2.5 rounded-xl border border-white/10 bg-black/30 flex flex-col justify-center text-left transition">
+                        <span class="text-[11.5px] font-extrabold text-zinc-200 leading-tight truncate">Lyrique</span>
+                        <span class="text-[10px] text-zinc-400 truncate mt-0.5">Expressive</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Sélecteur 3 colonnes du ton pédagogique -->
+                  <div class="space-y-2">
+                    <span class="block text-[11px] font-bold uppercase tracking-wider text-zinc-300">Ton pédagogique</span>
+                    <div class="grid grid-cols-3 gap-1.5">
+                      <button onclick="selectCoachTone(this, 'Bienveillant')" class="tone-opt duo-btn h-[44px] px-1 rounded-xl border border-sky-400/60 border-b-4 border-b-sky-600 bg-sky-500/20 text-[10.5px] font-extrabold text-white flex items-center justify-center whitespace-nowrap">Bienveillant</button>
+                      <button onclick="selectCoachTone(this, 'Exigeant')" class="tone-opt duo-btn h-[44px] px-1 rounded-xl border border-white/10 border-b-4 border-b-white/20 bg-black/30 text-[10.5px] font-bold text-zinc-300 flex items-center justify-center whitespace-nowrap">Exigeant</button>
+                      <button onclick="selectCoachTone(this, 'Ludique')" class="tone-opt duo-btn h-[44px] px-1 rounded-xl border border-white/10 border-b-4 border-b-white/20 bg-black/30 text-[10.5px] font-bold text-zinc-300 flex items-center justify-center whitespace-nowrap">Ludique</button>
+                    </div>
+                  </div>
+
+                  <!-- Curseurs hauteur & vitesse -->
+                  <div class="space-y-3 bg-black/30 border border-white/[0.06] rounded-xl p-3">
+                    <div class="space-y-1.5">
+                      <div class="flex items-center justify-between text-[11px]">
+                        <label for="coach-pitch-slider" class="text-zinc-200 font-semibold">Hauteur vocale</label>
+                        <span id="val-pitch" class="text-sky-400 font-bold whitespace-nowrap">Médium</span>
+                      </div>
+                      <input id="coach-pitch-slider" type="range" min="1" max="3" value="2"
+                             aria-label="Hauteur vocale du coach"
+                             class="w-full block"
+                             oninput="updateSliderLabel('val-pitch', this.value, ['Grave', 'Médium', 'Claire'])">
+                    </div>
+
+                    <div class="space-y-1.5">
+                      <div class="flex items-center justify-between text-[11px]">
+                        <label for="coach-speed-slider" class="text-zinc-200 font-semibold">Vitesse</label>
+                        <span id="val-speed" class="text-sky-400 font-bold whitespace-nowrap">1.0x</span>
+                      </div>
+                      <input id="coach-speed-slider" type="range" min="1" max="3" value="2"
+                             aria-label="Vitesse d'élocution du coach"
+                             class="w-full block"
+                             oninput="updateSliderLabel('val-speed', this.value, ['0.85x', '1.0x', '1.2x'])">
+                    </div>
+                  </div>
+
+                  <!-- Bouton Aperçu Web Speech API (fr-FR) -->
+                  <button onclick="previewCoachVoice()" class="duo-btn w-full h-[46px] px-4 rounded-xl bg-sky-400 border-b-4 border-sky-600 text-slate-950 text-xs font-extrabold flex items-center justify-center gap-2 shadow-lg whitespace-nowrap">
+                    <span aria-hidden="true">🔊</span>
+                    <span>Écouter un aperçu</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </aside>
+
+      <!-- Barre Home Indicator iOS -->
+      <div class="relative z-30 pb-2 flex justify-center pointer-events-none" aria-hidden="true">
+        <div class="w-32 h-1 rounded-full bg-white/30"></div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- ======================================================================= -->
+  <!-- LOGIQUE INTERACTIVE AUDITÉE                                             -->
+  <!-- ======================================================================= -->
+  <script>
+    const exercises = [
+      {
+        note: "Sol4",
+        label: "Sol4 • 392 Hz",
+        prompt: "« Chante un <span class='text-emerald-300 font-extrabold'>Sol4</span> tenu, j'écoute ta justesse ! »",
+        speakIntro: "« Nouvel exercice : pose un <span class='text-sky-300 font-bold'>Sol4</span> bien rond et régulier. »"
+      },
+      {
+        note: "La4",
+        label: "La4 • 440 Hz",
+        prompt: "« Vise le <span class='text-emerald-300 font-extrabold'>La4</span> diapason avec souplesse ! »",
+        speakIntro: "« Passons au <span class='text-sky-300 font-bold'>La4</span> : garde la mâchoire détendue. »"
+      },
+      {
+        note: "Do4 → Sol4",
+        label: "Do4 → Sol4 • Glissando",
+        prompt: "« Glisse doucement du <span class='text-emerald-300 font-extrabold'>Do4 au Sol4</span> sans forcer. »",
+        speakIntro: "« Exercice suivant : glisse du <span class='text-sky-300 font-bold'>Do4</span> au <span class='text-sky-300 font-bold'>Sol4</span> sur un seul souffle. »"
+      },
+      {
+        note: "Mi4",
+        label: "Mi4 • 329.6 Hz",
+        prompt: "« Stabilise un <span class='text-emerald-300 font-extrabold'>Mi4</span> clair pendant 12 secondes. »",
+        speakIntro: "« On enchaîne sur un <span class='text-sky-300 font-bold'>Mi4</span> : ancre bien ton soutien abdominal. »"
+      }
+    ];
+
+    const state = {
+      appState: 'listening',
+      level: 2,
+      cents: 0,
+      exerciseIndex: 0,
+      holdSeconds: 0,
+      maxHoldSeconds: 12.4,
+      coachVoice: 'Chaleureuse',
+      coachTone: 'Bienveillant',
+      goals: [
+        { id: 1, text: "Tenir un Sol4 stable pendant 12 secondes", done: false },
+        { id: 2, text: "Chanter le refrain par cœur sans paroles", done: false },
+        { id: 3, text: "Échauffement souffle diaphragmatique", done: true }
+      ]
+    };
+
+    let speakingTimeoutId = null;
+    let holdIntervalId = null;
+
+    const levelMeta = {
+      1: {
+        pill: "Niv. 1",
+        pillClass: "text-xs font-extrabold text-emerald-300 whitespace-nowrap",
+        badge: "Niveau 1 • Vert Lagon",
+        badgeClass: "block text-[10.5px] font-bold text-emerald-400 truncate mt-0.5",
+        shellColor: "#FBBF24",
+        irisColor: "#065F46",
+        rippleColor: "border-emerald-400/35",
+        ambient: "radial-gradient(circle at 50% 48%, rgba(16, 185, 129, 0.22) 0%, rgba(15, 20, 30, 0) 70%)"
+      },
+      2: {
+        pill: "Niv. 2",
+        pillClass: "text-xs font-extrabold text-pink-300 whitespace-nowrap",
+        badge: "Niveau 2 • Violet Récif",
+        badgeClass: "block text-[10.5px] font-bold text-pink-400 truncate mt-0.5",
+        shellColor: "#FB923C",
+        irisColor: "#3B0764",
+        rippleColor: "border-pink-400/35",
+        ambient: "radial-gradient(circle at 50% 48%, rgba(168, 85, 247, 0.24) 0%, rgba(15, 20, 30, 0) 70%)"
+      },
+      3: {
+        pill: "Niv. 3",
+        pillClass: "text-xs font-extrabold text-sky-300 whitespace-nowrap",
+        badge: "Niveau 3 • Bleu Abyssal",
+        badgeClass: "block text-[10.5px] font-bold text-sky-400 truncate mt-0.5",
+        shellColor: "#38BDF8",
+        irisColor: "#1E3A8A",
+        rippleColor: "border-sky-400/40",
+        ambient: "radial-gradient(circle at 50% 48%, rgba(56, 189, 248, 0.26) 0%, rgba(99, 102, 241, 0.14) 45%, rgba(15, 20, 30, 0) 72%)"
+      }
+    };
+
+    function clearPendingTimers() {
+      if (speakingTimeoutId !== null) {
+        clearTimeout(speakingTimeoutId);
+        speakingTimeoutId = null;
+      }
+      if (holdIntervalId !== null) {
+        clearInterval(holdIntervalId);
+        holdIntervalId = null;
+      }
+    }
+
+    function updateHoldTimerLoop() {
+      if (holdIntervalId !== null) {
+        clearInterval(holdIntervalId);
+        holdIntervalId = null;
+      }
+
+      const canHold = (state.appState === 'listening' || state.appState === 'offline') && Math.abs(state.cents) <= 8;
+      const holdBadge = document.getElementById('hold-timer-badge');
+      const tunerCard = document.getElementById('pitch-tuner-card');
+
+      if (!canHold) {
+        state.holdSeconds = 0;
+        holdBadge.textContent = "Tenue : 0.0s";
+        holdBadge.className = "font-extrabold text-zinc-400 tabular-nums";
+        tunerCard.classList.remove('border-emerald-500/45', 'bg-emerald-500/[0.07]');
+        tunerCard.classList.add('border-white/10', 'bg-white/[0.04]');
+        return;
+      }
+
+      tunerCard.classList.remove('border-white/10', 'bg-white/[0.04]');
+      tunerCard.classList.add('border-emerald-500/45', 'bg-emerald-500/[0.07]');
+      holdBadge.className = "font-extrabold text-emerald-300 tabular-nums";
+
+      holdIntervalId = setInterval(() => {
+        state.holdSeconds = Math.min(99.9, +(state.holdSeconds + 0.1).toFixed(1));
+        const reachedTarget = state.holdSeconds >= 12.0;
+        holdBadge.textContent = reachedTarget
+          ? `Tenue : ${state.holdSeconds.toFixed(1)}s • Objectif atteint !`
+          : `Tenue : ${state.holdSeconds.toFixed(1)}s`;
+
+        if (state.holdSeconds > state.maxHoldSeconds) {
+          state.maxHoldSeconds = state.holdSeconds;
+          document.getElementById('kpi-max-hold').textContent = `${state.maxHoldSeconds.toFixed(1)}s`;
+        }
+      }, 100);
+    }
+
+    function selectLevel(lvl) {
+      state.level = lvl;
+      const meta = levelMeta[lvl];
+
+      document.getElementById('hair-back-1').classList.toggle('hidden', lvl !== 1);
+      document.getElementById('hair-back-2').classList.toggle('hidden', lvl !== 2);
+      document.getElementById('hair-back-3').classList.toggle('hidden', lvl !== 3);
+
+      document.getElementById('hip-fins-1').classList.toggle('hidden', lvl !== 1);
+      document.getElementById('hip-fins-2').classList.toggle('hidden', lvl !== 2);
+      document.getElementById('hip-fins-3').classList.toggle('hidden', lvl !== 3);
+
+      document.getElementById('mermaid-tail-body').setAttribute('fill', `url(#tailLvl${lvl})`);
+      document.getElementById('mermaid-caudal-fin').setAttribute('fill', `url(#finLvl${lvl})`);
+      document.querySelectorAll('#shell-bra ellipse').forEach(el => el.setAttribute('fill', meta.shellColor));
+      document.getElementById('iris-left').setAttribute('fill', meta.irisColor);
+      document.getElementById('iris-right').setAttribute('fill', meta.irisColor);
+
+      document.getElementById('hair-bangs').setAttribute('fill', `url(#hairLvl${lvl})`);
+      document.getElementById('headset-level-1').classList.toggle('hidden', lvl !== 1);
+      document.getElementById('headset-level-2').classList.toggle('hidden', lvl !== 2);
+      document.getElementById('headset-level-3').classList.toggle('hidden', lvl !== 3);
+      document.getElementById('diva-freckles').classList.toggle('hidden', lvl !== 3);
+
+      [1, 2, 3].forEach(n => {
+        const btn = document.getElementById(`lvl-btn-${n}`);
+        const check = document.getElementById(`lvl-check-${n}`);
+        const simBtn = document.getElementById(`sim-lvl-${n}`);
+        if (n === lvl) {
+          btn.className = "w-full min-h-[52px] px-3 py-2.5 rounded-xl border border-amber-400/70 bg-white/15 flex items-center justify-between gap-2.5 text-left transition shadow-md";
+          btn.setAttribute('aria-pressed', 'true');
+          check.className = "w-5 h-5 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center text-[10px] font-extrabold shrink-0";
+          check.textContent = "✓";
+          simBtn.className = "min-h-[44px] px-2 rounded-xl text-xs font-bold border border-white/40 bg-white/20 text-white transition whitespace-nowrap";
+          simBtn.setAttribute('aria-pressed', 'true');
+        } else {
+          btn.className = "w-full min-h-[52px] px-3 py-2.5 rounded-xl border border-white/10 bg-white/[0.04] hover:bg-white/[0.08] flex items-center justify-between gap-2.5 text-left transition";
+          btn.setAttribute('aria-pressed', 'false');
+          check.className = "w-5 h-5 rounded-full border border-white/25 flex items-center justify-center text-[10px] font-extrabold shrink-0";
+          check.textContent = "";
+          simBtn.className = "min-h-[44px] px-2 rounded-xl text-xs font-bold border border-white/10 bg-white/5 text-zinc-300 hover:bg-white/10 transition whitespace-nowrap";
+          simBtn.setAttribute('aria-pressed', 'false');
+        }
+      });
+
+      const headerPill = document.getElementById('header-level-pill');
+      headerPill.textContent = meta.pill;
+      headerPill.className = meta.pillClass;
+
+      const badge = document.getElementById('level-badge-label');
+      badge.textContent = meta.badge;
+      badge.className = meta.badgeClass;
+
+      setAppState(state.appState);
+    }
+
+    function applyNominalArmsAndMouth() {
+      document.getElementById('arms-mic-1').classList.toggle('hidden', state.level !== 1);
+      document.getElementById('arms-mic-2').classList.toggle('hidden', state.level !== 2);
+      document.getElementById('arms-mic-3').classList.toggle('hidden', state.level !== 3);
+
+      if (state.level === 1) {
+        document.getElementById('mouth-happy-open').classList.remove('hidden');
+      } else if (state.level === 2) {
+        document.getElementById('mouth-confident-smile').classList.remove('hidden');
+      } else {
+        document.getElementById('mouth-serene-smile').classList.remove('hidden');
+      }
+    }
+
+    function setAppState(newState) {
+      clearPendingTimers();
+      state.appState = newState;
+      const currentEx = exercises[state.exerciseIndex];
+
+      document.querySelectorAll('.state-btn').forEach(btn => {
+        const isActive = btn.dataset.state === newState;
+        btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+        btn.className = isActive
+          ? "state-btn min-h-[44px] px-3 rounded-xl text-xs font-semibold text-left flex items-center gap-2 bg-white/15 text-white border border-white/25 transition"
+          : "state-btn min-h-[44px] px-3 rounded-xl text-xs font-semibold text-left flex items-center gap-2 bg-white/5 text-zinc-300 border border-white/10 hover:bg-white/10 transition";
+      });
+
+      const charEl = document.getElementById('melody-character');
+      const tunerCard = document.getElementById('pitch-tuner-card');
+      const offlineBanner = document.getElementById('offline-banner');
+      const auraRings = document.getElementById('aura-rings');
+      const auraRing1 = document.getElementById('aura-ring-1');
+      const auraRing2 = document.getElementById('aura-ring-2');
+
+      const eyesOpen = document.getElementById('eyes-open');
+      const eyesHappy = document.getElementById('eyes-happy');
+      const eyesClosed = document.getElementById('eyes-closed-sleep');
+      const browsNormal = document.getElementById('eyebrows-normal');
+      const browsWorried = document.getElementById('eyebrows-worried');
+      const mouthHappy = document.getElementById('mouth-happy-open');
+      const mouthConfident = document.getElementById('mouth-confident-smile');
+      const mouthSerene = document.getElementById('mouth-serene-smile');
+      const mouthSing = document.getElementById('mouth-sing-oval');
+      const mouthWorried = document.getElementById('mouth-worried');
+
+      const arms1 = document.getElementById('arms-mic-1');
+      const arms2 = document.getElementById('arms-mic-2');
+      const arms3 = document.getElementById('arms-mic-3');
+      const armsMuted = document.getElementById('arms-muted');
+
+      const notes = document.getElementById('floating-notes');
+      const zzz = document.getElementById('sleep-zzz');
+      const loader = document.getElementById('loading-overlay');
+      const lockedBubble = document.getElementById('locked-bubble-overlay');
+      const offlineOverlay = document.getElementById('offline-overlay');
+      const grantCta = document.getElementById('grant-mic-cta');
+      const caption = document.getElementById('coach-caption');
+      const privacyDot = document.getElementById('mic-privacy-dot');
+
+      const bottomMicBtn = document.getElementById('bottom-mic-btn');
+      const bottomMicLabel = document.getElementById('bottom-mic-label');
+      const bottomMicDot = document.getElementById('bottom-mic-dot');
+      const bottomActionBtn = document.getElementById('bottom-action-btn');
+      const bottomActionLabel = document.getElementById('bottom-action-label');
+
+      // Réinitialisation visuelle
+      charEl.className = "relative z-10 w-[224px] h-[224px] sm:w-[236px] sm:h-[236px]";
+      charEl.style.filter = "";
+      [eyesOpen, eyesHappy, eyesClosed, browsNormal, browsWorried,
+       mouthHappy, mouthConfident, mouthSerene, mouthSing, mouthWorried,
+       arms1, arms2, arms3, armsMuted,
+       notes, zzz, loader, lockedBubble, offlineOverlay, grantCta, offlineBanner].forEach(el => el.classList.add('hidden'));
+
+      tunerCard.classList.remove('hidden');
+      auraRings.classList.remove('hidden');
+      browsNormal.classList.remove('hidden');
+      privacyDot.style.opacity = '1';
+      document.getElementById('ambient-glow').style.background = levelMeta[state.level].ambient;
+      auraRing1.className = `aura-ripple-1 absolute inset-0 rounded-full border-2 ${levelMeta[state.level].rippleColor}`;
+      auraRing2.className = `aura-ripple-2 absolute inset-0 rounded-full border-2 ${levelMeta[state.level].rippleColor}`;
+
+      // Réactivation par défaut des boutons d'action inférieurs
+      bottomMicBtn.disabled = false;
+      bottomActionBtn.disabled = false;
+      bottomMicBtn.removeAttribute('aria-busy');
+      bottomActionBtn.className = "duo-btn w-full h-[54px] px-2.5 rounded-2xl bg-white/[0.08] border border-white/12 border-b-4 border-b-white/20 text-white text-[11.5px] font-extrabold flex items-center justify-center gap-1.5";
+
+      switch (newState) {
+        case 'listening':
+          charEl.classList.add(Math.abs(state.cents) <= 8 ? 'anim-happy' : 'anim-listening');
+          eyesOpen.classList.remove('hidden');
+          applyNominalArmsAndMouth();
+          notes.classList.remove('hidden');
+          caption.innerHTML = currentEx.prompt;
+          bottomMicBtn.className = "duo-btn w-full h-[54px] px-2.5 rounded-2xl bg-emerald-500 border-b-4 border-emerald-700 text-slate-950 text-[11.5px] font-extrabold flex items-center justify-center gap-1.5 shadow-lg";
+          bottomMicLabel.textContent = "Désactiver le micro";
+          bottomMicDot.className = "w-2 h-2 rounded-full bg-slate-950 animate-pulse shrink-0";
+          bottomActionLabel.textContent = "Exercice suivant";
+          break;
+
+        case 'speaking':
+          charEl.classList.add('anim-idle');
+          eyesOpen.classList.remove('hidden');
+          arms1.classList.toggle('hidden', state.level !== 1);
+          arms2.classList.toggle('hidden', state.level !== 2);
+          arms3.classList.toggle('hidden', state.level !== 3);
+          mouthSing.classList.remove('hidden');
+          notes.classList.remove('hidden');
+          auraRing1.className = "aura-ripple-1 absolute inset-0 rounded-full border-2 border-sky-400/50";
+          auraRing2.className = "aura-ripple-2 absolute inset-0 rounded-full border-2 border-sky-400/35";
+          document.getElementById('ambient-glow').style.background = "radial-gradient(circle at 50% 48%, rgba(56, 189, 248, 0.28) 0%, rgba(15, 20, 30, 0) 70%)";
+          caption.innerHTML = "« Superbe attaque ! Ouvre bien la gorge et garde un souffle régulier. »";
+          bottomMicBtn.className = "duo-btn w-full h-[54px] px-2.5 rounded-2xl bg-emerald-500 border-b-4 border-emerald-700 text-slate-950 text-[11.5px] font-extrabold flex items-center justify-center gap-1.5 shadow-lg";
+          bottomMicLabel.textContent = "Désactiver le micro";
+          bottomMicDot.className = "w-2 h-2 rounded-full bg-slate-950 shrink-0";
+          bottomActionLabel.textContent = "Interrompre";
+          break;
+
+        case 'muted':
+          charEl.classList.add('anim-idle');
+          charEl.style.filter = "saturate(0.32) brightness(0.84)";
+          auraRings.classList.add('hidden');
+          eyesClosed.classList.remove('hidden');
+          mouthSerene.classList.remove('hidden');
+          armsMuted.classList.remove('hidden');
+          zzz.classList.remove('hidden');
+          caption.innerHTML = "<span class='text-zinc-300'>Chut... Micro coupé. Touche Mélodie pour la réveiller !</span>";
+          bottomMicBtn.className = "duo-btn w-full h-[54px] px-2.5 rounded-2xl bg-rose-500 border-b-4 border-rose-700 text-white text-[11.5px] font-extrabold flex items-center justify-center gap-1.5 shadow-lg";
+          bottomMicLabel.textContent = "Activer le micro";
+          bottomMicDot.className = "w-2 h-2 rounded-full bg-white shrink-0";
+          bottomActionLabel.textContent = "Exercice suivant";
+          privacyDot.style.opacity = '0';
+          break;
+
+        case 'loading':
+          charEl.classList.add('anim-loading');
+          tunerCard.classList.add('hidden');
+          auraRings.classList.add('hidden');
+          eyesHappy.classList.remove('hidden');
+          mouthHappy.classList.remove('hidden');
+          arms1.classList.toggle('hidden', state.level !== 1);
+          arms2.classList.toggle('hidden', state.level !== 2);
+          arms3.classList.toggle('hidden', state.level !== 3);
+          loader.classList.remove('hidden');
+          caption.innerHTML = "<span class='text-sky-300 font-bold'>Connexion au studio...</span> Mélodie accorde son diapason.";
+          bottomMicBtn.disabled = true;
+          bottomActionBtn.disabled = true;
+          bottomMicBtn.setAttribute('aria-busy', 'true');
+          bottomMicBtn.className = "duo-btn w-full h-[54px] px-2.5 rounded-2xl bg-white/10 border-b-4 border-white/10 text-zinc-400 text-[11.5px] font-extrabold flex items-center justify-center gap-1.5 opacity-55 cursor-not-allowed";
+          bottomMicLabel.textContent = "Initialisation...";
+          bottomMicDot.className = "w-2 h-2 rounded-full bg-amber-400 shrink-0";
+          bottomActionBtn.className = "duo-btn w-full h-[54px] px-2.5 rounded-2xl bg-white/[0.04] border border-white/10 border-b-4 border-b-white/10 text-zinc-400 text-[11.5px] font-extrabold flex items-center justify-center gap-1.5 opacity-55 cursor-not-allowed";
+          bottomActionLabel.textContent = "Exercice suivant";
+          break;
+
+        case 'denied':
+          charEl.classList.add('anim-denied');
+          tunerCard.classList.add('hidden');
+          auraRings.classList.add('hidden');
+          eyesOpen.classList.remove('hidden');
+          browsNormal.classList.add('hidden');
+          browsWorried.classList.remove('hidden');
+          mouthWorried.classList.remove('hidden');
+          armsMuted.classList.remove('hidden');
+          lockedBubble.classList.remove('hidden');
+          grantCta.classList.remove('hidden');
+          caption.innerHTML = "<span class='text-amber-300 font-bold'>« Oups ! Je suis dans une bulle fermée, autorise le micro ! »</span>";
+          bottomMicBtn.className = "duo-btn w-full h-[54px] px-2.5 rounded-2xl bg-amber-400/20 border border-amber-400/50 border-b-4 border-b-amber-500/60 text-amber-200 text-[11.5px] font-extrabold flex items-center justify-center gap-1.5";
+          bottomMicLabel.textContent = "Micro bloqué";
+          bottomMicDot.className = "w-2 h-2 rounded-full bg-amber-400 shrink-0";
+          bottomActionLabel.textContent = "Exercice suivant";
+          privacyDot.style.opacity = '0';
+          break;
+
+        case 'offline':
+          charEl.classList.add('anim-idle');
+          offlineBanner.classList.remove('hidden');
+          eyesOpen.classList.remove('hidden');
+          applyNominalArmsAndMouth();
+          offlineOverlay.classList.remove('hidden');
+          caption.innerHTML = "<span class='text-slate-100'>Hors-ligne, mais l'accordeur vocal local reste actif !</span>";
+          bottomMicBtn.className = "duo-btn w-full h-[54px] px-2.5 rounded-2xl bg-emerald-500 border-b-4 border-emerald-700 text-slate-950 text-[11.5px] font-extrabold flex items-center justify-center gap-1.5 shadow-lg";
+          bottomMicLabel.textContent = "Désactiver le micro";
+          bottomMicDot.className = "w-2 h-2 rounded-full bg-slate-950 shrink-0";
+          bottomActionLabel.textContent = "Exercice suivant";
+          break;
+      }
+
+      updateHoldTimerLoop();
+    }
+
+    function updatePitchFromSlider(rawVal) {
+      const cents = parseInt(rawVal, 10);
+      state.cents = cents;
+
+      if (state.appState === 'muted' || state.appState === 'denied' || state.appState === 'loading') {
+        setAppState('listening');
+      }
+
+      const simDisplay = document.getElementById('sim-cents-display');
+      const centsLabel = document.getElementById('pitch-cents-label');
+      const validBadge = document.getElementById('pitch-valid-badge');
+      const cursor = document.getElementById('pitch-cursor');
+      const charEl = document.getElementById('melody-character');
+      const currentEx = exercises[state.exerciseIndex];
+
+      const formatted = cents > 0 ? `+${cents} cents` : `${cents} cents`;
+      simDisplay.textContent = formatted;
+      centsLabel.textContent = formatted;
+
+      // Position du curseur entre 6% et 94%
+      const pct = Math.max(6, Math.min(94, 50 + (cents * 0.88)));
+      cursor.style.left = `calc(${pct}% - 6px)`;
+
+      if (Math.abs(cents) <= 8) {
+        simDisplay.className = "text-xs font-extrabold text-emerald-400 tabular-nums";
+        centsLabel.className = "text-[11px] font-bold text-emerald-400 tabular-nums";
+        validBadge.classList.remove('hidden');
+        cursor.className = "absolute top-0.5 bottom-0.5 w-3 rounded-full bg-emerald-400 shadow-[0_0_10px_#34D399] transition-all duration-100";
+        if (state.appState === 'listening') {
+          charEl.className = "relative z-10 w-[224px] h-[224px] sm:w-[236px] sm:h-[236px] anim-happy";
+          document.getElementById('coach-caption').innerHTML =
+            `<span class='text-emerald-400 font-extrabold'>Bravo !</span> Note parfaitement juste sur <span class='text-white font-bold'>${currentEx.note}</span> !`;
+        }
+      } else {
+        simDisplay.className = "text-xs font-extrabold text-amber-400 tabular-nums";
+        centsLabel.className = "text-[11px] font-bold text-amber-400 tabular-nums";
+        validBadge.classList.add('hidden');
+        cursor.className = "absolute top-0.5 bottom-0.5 w-3 rounded-full bg-amber-400 shadow-[0_0_10px_#FBBF24] transition-all duration-100";
+        if (state.appState === 'listening') {
+          charEl.className = "relative z-10 w-[224px] h-[224px] sm:w-[236px] sm:h-[236px] anim-listening";
+          document.getElementById('coach-caption').innerHTML = cents < 0
+            ? `Un peu bas : soutiens avec le diaphragme pour monter vers <span class='text-amber-300 font-bold'>${currentEx.note}</span>.`
+            : `Un peu haut : détends les épaules pour stabiliser <span class='text-amber-300 font-bold'>${currentEx.note}</span>.`;
+        }
+      }
+
+      updateHoldTimerLoop();
+    }
+
+    function simulateInTune() {
+      const slider = document.getElementById('sim-pitch-slider');
+      slider.value = 0;
+      updatePitchFromSlider(0);
+    }
+
+    function handleMelodyTap() {
+      if (state.appState === 'muted' || state.appState === 'denied') {
+        setAppState('listening');
+      } else if (state.appState === 'listening') {
+        simulateInTune();
+      }
+    }
+
+    function handlePrimaryMicButton() {
+      if (state.appState === 'denied') {
+        setAppState('listening');
+        return;
+      }
+      setAppState(state.appState === 'muted' ? 'listening' : 'muted');
+    }
+
+    function handleSecondaryAction() {
+      if (state.appState === 'speaking') {
+        setAppState('listening');
+      } else {
+        state.exerciseIndex = (state.exerciseIndex + 1) % exercises.length;
+        const nextEx = exercises[state.exerciseIndex];
+        document.getElementById('pitch-target-label').textContent = nextEx.label;
+
+        setAppState('speaking');
+        document.getElementById('coach-caption').innerHTML = nextEx.speakIntro;
+        speakingTimeoutId = setTimeout(() => {
+          if (state.appState === 'speaking') {
+            setAppState('listening');
+          }
+        }, 3200);
+      }
+    }
+
+    // Tiroir Latéral Gauche -> Droite & Accordéons (avec gestion d'accessibilité focus & inert)
+    function openSideMenu(targetSection) {
+      const drawer = document.getElementById('side-menu-drawer');
+      const trigger = document.getElementById('menu-trigger-btn');
+
+      document.getElementById('drawer-backdrop').classList.remove('hidden');
+      drawer.classList.add('open');
+      drawer.removeAttribute('inert');
+      drawer.setAttribute('aria-hidden', 'false');
+      trigger.setAttribute('aria-expanded', 'true');
+
+      if (targetSection) {
+        const map = {
+          scores: 'acc-scores',
+          level: 'acc-level',
+          goals: 'acc-goals',
+          learning: 'acc-learning',
+          coach: 'acc-coach'
+        };
+        const targetId = map[targetSection];
+        if (targetId) {
+          const panel = document.getElementById(targetId);
+          if (!panel.classList.contains('is-open')) {
+            toggleAccordion(targetId);
+          }
+        }
+      }
+
+      document.getElementById('close-drawer-btn').focus();
+    }
+
+    function closeSideMenu() {
+      const drawer = document.getElementById('side-menu-drawer');
+      const trigger = document.getElementById('menu-trigger-btn');
+      if (!drawer.classList.contains('open')) return;
+
+      document.getElementById('drawer-backdrop').classList.add('hidden');
+      drawer.classList.remove('open');
+      drawer.setAttribute('inert', '');
+      drawer.setAttribute('aria-hidden', 'true');
+      trigger.setAttribute('aria-expanded', 'false');
+      trigger.focus();
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeSideMenu();
+      }
+    });
+
+    function toggleAccordion(id) {
+      const panel = document.getElementById(id);
+      const chevron = document.getElementById(`chev-${id}`);
+      const trigger = panel.previousElementSibling;
+      const willOpen = !panel.classList.contains('is-open');
+
+      panel.classList.toggle('is-open', willOpen);
+      if (trigger) trigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      if (chevron) chevron.classList.toggle('rotate-180', willOpen);
+    }
+
+    function updateGoalsBadge() {
+      const doneCount = state.goals.filter(g => g.done).length;
+      const badge = document.getElementById('goals-counter-badge');
+      badge.textContent = `${doneCount}/${state.goals.length}`;
+    }
+
+    // Rendu sécurisé des objectifs via DOM API (sans injection HTML brute) + état vide
+    function renderGoals() {
+      const list = document.getElementById('goals-list');
+      list.innerHTML = '';
+      updateGoalsBadge();
+
+      if (state.goals.length === 0) {
+        const emptyBox = document.createElement('div');
+        emptyBox.className = "rounded-xl border border-dashed border-white/15 bg-black/25 px-3 py-4 text-center";
+        const emptyTitle = document.createElement('p');
+        emptyTitle.className = "text-xs font-bold text-zinc-300";
+        emptyTitle.textContent = "Aucun objectif défini";
+        const emptySub = document.createElement('p');
+        emptySub.className = "text-[11px] text-zinc-400 mt-1";
+        emptySub.textContent = "Ajoute un défi vocal ci-dessus pour suivre ta progression.";
+        emptyBox.appendChild(emptyTitle);
+        emptyBox.appendChild(emptySub);
+        list.appendChild(emptyBox);
+        return;
+      }
+
+      state.goals.forEach(g => {
+        const row = document.createElement('div');
+        row.className = `w-full min-h-[46px] p-2.5 rounded-xl border flex items-center gap-2 transition ${
+          g.done ? 'bg-white/[0.02] border-white/[0.06] text-zinc-400' : 'bg-white/[0.05] border-white/10 text-zinc-100 hover:bg-white/[0.08]'
+        }`;
+
+        const toggleBtn = document.createElement('button');
+        toggleBtn.type = 'button';
+        toggleBtn.setAttribute('aria-pressed', g.done ? 'true' : 'false');
+        toggleBtn.className = "flex-1 min-w-0 flex items-center gap-2.5 text-left min-h-[34px]";
+        toggleBtn.onclick = () => {
+          g.done = !g.done;
+          renderGoals();
+        };
+
+        const checkSpan = document.createElement('span');
+        checkSpan.className = `w-5 h-5 rounded-md flex items-center justify-center shrink-0 border text-[11px] ${
+          g.done ? 'bg-emerald-500 border-emerald-500 text-slate-950 font-black' : 'border-white/30'
+        }`;
+        checkSpan.textContent = g.done ? '✓' : '';
+
+        const textSpan = document.createElement('span');
+        textSpan.className = `flex-1 min-w-0 text-xs font-semibold leading-snug break-words ${g.done ? 'line-through' : ''}`;
+        textSpan.textContent = g.text;
+
+        toggleBtn.appendChild(checkSpan);
+        toggleBtn.appendChild(textSpan);
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.setAttribute('aria-label', `Supprimer l'objectif : ${g.text}`);
+        delBtn.className = "w-8 h-8 rounded-lg text-zinc-400 hover:text-rose-300 hover:bg-white/10 flex items-center justify-center text-xs shrink-0 transition";
+        delBtn.textContent = "✕";
+        delBtn.onclick = () => {
+          state.goals = state.goals.filter(item => item.id !== g.id);
+          renderGoals();
+        };
+
+        row.appendChild(toggleBtn);
+        row.appendChild(delBtn);
+        list.appendChild(row);
+      });
+    }
+
+    function addGoal() {
+      const inp = document.getElementById('new-goal-input');
+      const value = inp.value.trim();
+      if (!value) return;
+      state.goals.unshift({ id: Date.now(), text: value, done: false });
+      inp.value = '';
+      renderGoals();
+    }
+
+    function selectCoachVoice(btn, name) {
+      state.coachVoice = name;
+      document.querySelectorAll('.voice-opt').forEach(el => {
+        el.setAttribute('aria-pressed', 'false');
+        el.className = "voice-opt min-h-[52px] p-2.5 rounded-xl border border-white/10 bg-black/30 flex flex-col justify-center text-left transition";
+        el.querySelector('span:first-child').className = "text-[11.5px] font-extrabold text-zinc-200 leading-tight truncate";
+        el.querySelector('span:last-child').className = "text-[10px] text-zinc-400 truncate mt-0.5";
+      });
+      btn.setAttribute('aria-pressed', 'true');
+      btn.className = "voice-opt min-h-[52px] p-2.5 rounded-xl border border-sky-400/60 bg-sky-500/15 flex flex-col justify-center text-left transition";
+      btn.querySelector('span:first-child').className = "text-[11.5px] font-extrabold text-white leading-tight truncate";
+      btn.querySelector('span:last-child').className = "text-[10px] text-sky-200/90 truncate mt-0.5";
+    }
+
+    function selectCoachTone(btn, tone) {
+      state.coachTone = tone;
+      document.querySelectorAll('.tone-opt').forEach(el => {
+        el.setAttribute('aria-pressed', 'false');
+        el.className = "tone-opt duo-btn h-[44px] px-1 rounded-xl border border-white/10 border-b-4 border-b-white/20 bg-black/30 text-[10.5px] font-bold text-zinc-300 flex items-center justify-center whitespace-nowrap";
+      });
+      btn.setAttribute('aria-pressed', 'true');
+      btn.className = "tone-opt duo-btn h-[44px] px-1 rounded-xl border border-sky-400/60 border-b-4 border-b-sky-600 bg-sky-500/20 text-[10.5px] font-extrabold text-white flex items-center justify-center whitespace-nowrap";
+    }
+
+    function updateSliderLabel(id, val, labels) {
+      document.getElementById(id).textContent = labels[parseInt(val, 10) - 1];
+    }
+
+    function previewCoachVoice() {
+      closeSideMenu();
+      setAppState('speaking');
+      document.getElementById('coach-caption').innerHTML =
+        `« Voix <span class="text-sky-300 font-bold">${state.coachVoice}</span> (${state.coachTone}) prête ! On chante ? »`;
+
+      if ('speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance("Bonjour ! Je suis Mélodie, ton coach vocal. Chante un beau Sol tenu !");
+          utter.lang = 'fr-FR';
+          const pitchVal = parseInt(document.getElementById('coach-pitch-slider').value, 10);
+          const speedVal = parseInt(document.getElementById('coach-speed-slider').value, 10);
+          utter.pitch = pitchVal === 1 ? 0.88 : pitchVal === 3 ? 1.18 : 1.02;
+          utter.rate = speedVal === 1 ? 0.85 : speedVal === 3 ? 1.2 : 1.0;
+          window.speechSynthesis.speak(utter);
+        } catch (e) {}
+      }
+
+      speakingTimeoutId = setTimeout(() => {
+        if (state.appState === 'speaking') {
+          setAppState('listening');
+        }
+      }, 3500);
+    }
+
+    window.onload = function () {
+      renderGoals();
+      selectLevel(2);
+      updatePitchFromSlider(0);
+    };
+  </script>
+</body>
+</html>
