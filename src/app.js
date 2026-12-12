@@ -6,6 +6,9 @@ import {startSession} from './screens/session.js';
 import {showSettings} from './screens/settings.js';
 import {showJourney} from './screens/journey.js';
 import {groupFor, lessonPoints, nextLesson} from './progress.js';
+import {firstNote, objectives, outcomes} from './content/first-note.js';
+import {startFirstNote} from './screens/first-note.js';
+import {icon} from './icons.js';
 
 const root = document.querySelector('#app');
 const profile = loadProfile();
@@ -15,6 +18,9 @@ let questionIndex = 0;
 let finishedLesson;
 let selectedMap = null;
 let mascotFrom;
+let noteResult;
+
+document.querySelectorAll('[data-icon]').forEach(node => { node.innerHTML = icon(node.dataset.icon); });
 
 const visit = route => { location.hash = route; };
 const action = (route, label, style = 'primary') => `<a href="#${route}" class="button ${style}">${label}</a>`;
@@ -28,17 +34,77 @@ function showStudio() {
   const level = profile.level ?? 0;
   const stage = stages[level];
   const lesson = nextLesson(profile, level);
-  const needsDiagnostic = profile.level === null;
+  const started = profile.level !== null;
+  const tried = Boolean(profile.firstNote);
+  const goal = objectives[profile.voiceGoal];
+  const title = started ? lesson ? 'À toi de chanter' : 'Parcours terminé' : tried ? 'À toi de chanter' : 'Trouve ta première note';
+  const subtitle = started ? lesson ? 'Reprends tes leçons à ton rythme.' : 'Retrouve tes leçons pour continuer à pratiquer.' : tried && goal ? goal.title : 'Écoute une note, fredonne-la et découvre quoi ajuster avec Melody.';
+  const primary = started
+    ? lesson ? lessonLink(lesson, 'Travailler ma voix →') : action('parcours','Revoir mes leçons →')
+    : tried && goal ? action('essai-guide','Démarrer ma prochaine séance →') : action('premiere-note',tried ? 'Refaire un essai →' : 'Essayer ma première note →');
+  let secondary = '';
+  if (started) secondary = action(goal ? 'essai-guide' : 'premiere-note',goal ? goal.title : 'Retrouver une note','secondary');
+  else if (tried) secondary = action('diagnostic','Déterminer mon niveau','secondary');
   root.innerHTML = `
-    <section class="hero theme-${stage.theme}">
+    <section class="hero landing theme-${stage.theme}">
       <div class="hero-body">
-        ${needsDiagnostic ? '' : `<p class="eyebrow">${stage.name}</p>`}
-        <h1>${needsDiagnostic ? 'Découvre ta voix' : lesson ? 'À toi de chanter' : 'Parcours terminé'}</h1>
-        <p>${needsDiagnostic ? 'Trouve ton point de départ avec Melody.' : lesson ? 'Reprends là où tu en es, à ton rythme.' : 'Retrouve tes leçons pour continuer à pratiquer.'}</p>
-        <div class="hero-actions">${needsDiagnostic ? action('diagnostic','Faire mon diagnostic →') : lesson ? lessonLink(lesson, 'Travailler ma voix →') : action('parcours','Revoir mes leçons →')}</div>
+        ${started ? `<p class="eyebrow">${stage.name}</p>` : ''}
+        <h1>${title}</h1>
+        <p>${subtitle}</p>
+        <div class="hero-actions">${primary}${secondary}</div>
       </div>
-      <div class="hero-art">${illustration(level, lesson || needsDiagnostic ? 'idle' : 'success')}</div>
+      <div class="hero-art">${illustration(level, started && !lesson ? 'success' : 'idle')}</div>
     </section>`;
+}
+
+function showNote(practice) {
+  const exercise = practice && objectives[profile.voiceGoal] ? objectives[profile.voiceGoal] : firstNote;
+  cleanup = startFirstNote(root, {level: profile.level ?? 0, exercise, onFinish(result) {
+    noteResult = {result, practice};
+    if (!practice || !profile.firstNote) profile.firstNote = result;
+    saveProfile(profile);
+    location.replace('#bilan-note');
+  }});
+}
+
+function showNoteSummary() {
+  const attempt = noteResult || (profile.firstNote ? {result:profile.firstNote, practice:false} : null);
+  if (!attempt) { location.replace('#accueil'); return; }
+  const outcome = outcomes[attempt.result];
+  const found = attempt.result === 'matched';
+  const level = profile.level ?? 0;
+  root.innerHTML = `
+    <section class="note-flow surface note-summary">
+      <header class="note-step"><a class="quiet-link" href="#accueil">‹ Studio</a><div><span>Bilan · 3 / 3</span><progress aria-label="Progression de l’essai" value="3" max="3"></progress></div></header>
+      <div class="note-main"><div class="note-art">${illustration(level,found ? 'success' : 'idle')}</div>
+        <h1 class="page-title">${found ? 'Tu as trouvé la note !' : 'Ton essai est terminé'}</h1>
+        <p class="note-description">${outcome.detail}</p>
+        <div class="note-tip"><strong>Au prochain essai</strong><p>${outcome.tip}</p></div>
+      </div>
+      <div class="note-actions">${action(attempt.practice ? 'essai-guide' : 'premiere-note','Réessayer')}${action('objectif-vocal','Personnaliser mon parcours','secondary')}${action('parcours','Voir mon parcours','subtle')}</div>
+    </section>`;
+}
+
+function showObjectives() {
+  const active = profile.voiceGoal ?? 'justesse';
+  root.innerHTML = `<section class="surface diagnostic">
+    <a class="quiet-link" href="#bilan-note">‹ Retour au bilan</a>
+    <h1 class="page-title">Que veux-tu travailler ?</h1>
+    <form class="question-form">
+      ${Object.entries(objectives).map(([id, choice]) => `<label class="answer">
+        <input type="radio" name="goal" value="${id}" ${active === id ? 'checked' : ''}>
+        <span><strong>${choice.label}</strong><small>${choice.detail}</small></span>
+      </label>`).join('')}
+      <button class="button primary">Voir ma séance proposée →</button>
+      ${action('parcours','Plus tard','subtle')}
+    </form>
+  </section>`;
+  root.querySelector('form').onsubmit = event => {
+    event.preventDefault();
+    profile.voiceGoal = new FormData(event.currentTarget).get('goal');
+    saveProfile(profile);
+    location.replace('#parcours');
+  };
 }
 
 function showQuestion() {
@@ -104,8 +170,13 @@ function showResult() {
 }
 
 function showPath() {
+  const goal = objectives[profile.voiceGoal];
+  const suggestion = goal ? `<aside class="surface suggestion-card"><div><p class="eyebrow">Séance proposée</p><h2>${goal.title}</h2></div>${action('essai-guide','Pratiquer →')}</aside>` : '';
   if (profile.level === null) {
-    root.innerHTML = `<section class="surface empty"><h1 class="page-title">Mon parcours</h1><p>Le diagnostic te donne un point de départ adapté.</p>${action('diagnostic','Faire mon diagnostic →')}</section>`;
+    root.innerHTML = `<section class="surface empty"><h1 class="page-title">Mon parcours</h1>
+      <p>${profile.firstNote ? 'Ton premier essai est enregistré. Le diagnostic te donne un point de départ pour les leçons.' : 'Essaie ta première note pour commencer.'}</p>
+      ${profile.firstNote ? action('diagnostic','Déterminer mon niveau →',goal ? 'secondary' : 'primary') : action('premiere-note','Essayer ma première note →')}
+    </section>${suggestion}`;
     return;
   }
   const fromLesson = mascotFrom;
@@ -116,6 +187,7 @@ function showPath() {
     root.querySelector('#map-title').setAttribute('tabindex','-1');
     root.querySelector('#map-title').focus({preventScroll:true});
   }});
+  if (suggestion) root.insertAdjacentHTML('beforeend', suggestion);
 }
 
 function showLesson(index) {
@@ -189,6 +261,10 @@ function render() {
   else {
     switch (route) {
       case 'diagnostic': showQuestion(); return;
+      case 'premiere-note': showNote(false); break;
+      case 'essai-guide': showNote(true); break;
+      case 'bilan-note': showNoteSummary(); break;
+      case 'objectif-vocal': showObjectives(); break;
       case 'resultat': showResult(); break;
       case 'parcours': showPath(); break;
       case 'bilan': showSummary(); break;

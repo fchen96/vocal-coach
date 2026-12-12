@@ -2,7 +2,7 @@
 
 [Ouvrir Melody](https://fchen96.github.io/vocal-coach/)
 
-Dans Safari sur iPhone, choisir **Partager → Sur l’écran d’accueil → Ajouter**. Le portrait Lagon Bubble au béret bleu sert d’icône.
+Dans Safari sur iPhone, choisir **Partager → Sur l’écran d’accueil → Ajouter**. Le portrait Lagon Bubble au micro sur fond bleu nuit sert d’icône.
 
 ## Lancer le projet
 
@@ -32,3 +32,7 @@ Chaque numéro correspond à un fichier IMG fourni. Le numéro 1231 correspond a
 Les sept réponses sont autoévaluées. Les scores de 0 à 7, de 8 à 14 et de 15 à 21 orientent respectivement vers Lagon Bubble, Pop Star et Diva Ocean. La première leçon du niveau recommandé est immédiatement disponible. Le Studio ouvre la prochaine leçon. Mon parcours affiche une carte par thème. Une leçon terminée rapporte 10 points à la première fin. Une leçon passée reste accessible sur sa carte. Les leçons guidées sont cochées après la pratique. Les exercices de justesse utilisent le micro à la demande et analysent son signal sur l’appareil.
 
 Dans le Studio, les six poses du niveau actif sont préparées avant chaque transition. Le composant de mascotte combine fondu, mouvement continu et réaction ponctuelle, avec une variante immobile lorsque la réduction des animations est activée.
+
+## Première note
+
+L’accueil permet d’essayer une note avant de passer le diagnostic. La session sépare la lecture du modèle sonore et l’ouverture du micro, propose une référence plus grave et prend aussi en charge une pratique à l’oreille. Le bilan s’appuie sur la mesure locale de hauteur ou indique que l’essai a été réalisé sans mesure. Les essais courts sont distincts des leçons de la carte. La charte claire est appliquée dans `src/styles/lagoon.css`.

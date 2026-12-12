@@ -5,7 +5,8 @@ export const stages = [
 ];
 
 export function mascot(index, pose = 'idle') {
-  return new URL('../assets/mascot/' + stages[index].folder + '/melodie_lvl' + (index + 1) + '_' + pose + '.webp', import.meta.url).href;
+  const extension = index === 0 && ['idle','success'].includes(pose) ? 'svg' : 'webp';
+  return new URL('../assets/mascot/' + stages[index].folder + '/melodie_lvl' + (index + 1) + '_' + pose + '.' + extension, import.meta.url).href;
 }
 
 export function portrait(index) {
