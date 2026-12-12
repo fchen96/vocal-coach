@@ -1,9 +1,11 @@
-import {illustration, portrait, stages} from './assets.js';
+import {illustration, stages} from './assets.js';
 import {questions, levelFromAnswers} from './content/diagnostic.js';
 import {lessonsByLevel, programmesByLevel} from './content/lessons.js';
 import {loadProfile, saveProfile} from './profile.js';
 import {startSession} from './screens/session.js';
 import {showSettings} from './screens/settings.js';
+import {showJourney} from './screens/journey.js';
+import {groupFor, lessonPoints, nextLesson} from './progress.js';
 
 const root = document.querySelector('#app');
 const profile = loadProfile();
@@ -11,6 +13,8 @@ let cleanup;
 let answers = [];
 let questionIndex = 0;
 let finishedLesson;
+let selectedMap = null;
+let mascotFrom;
 
 const visit = route => { location.hash = route; };
 const action = (route, label, style = 'primary') => `<a href="#${route}" class="button ${style}">${label}</a>`;
@@ -20,24 +24,20 @@ function getProgress(level) {
   return profile.progress[level];
 }
 
-function nextLesson(level) {
-  return lessonsByLevel[level].find(lesson => !getProgress(level).includes(lesson.index));
-}
-
 function showStudio() {
   const level = profile.level ?? 0;
   const stage = stages[level];
-  const lesson = nextLesson(level);
-  const started = getProgress(level).length > 0;
+  const lesson = nextLesson(profile, level);
+  const needsDiagnostic = profile.level === null;
   root.innerHTML = `
     <section class="hero theme-${stage.theme}">
       <div class="hero-body">
-        ${ profile.level === null ? '' : `<p class="eyebrow"><img alt="" src="${portrait(level)}" width="32" height="32">${stage.name} · Niveau ${level + 1}</p>` }
-        <h1>${profile.level === null ? 'Découvre<br>ta voix' : lesson ? lesson.title : 'Parcours terminé'}</h1>
-        <p>${profile.level === null ? 'Fais le point sur ta voix avec Melody et découvre par où commencer.' : lesson ? lesson.group + ' · Leçon ' + (lesson.index + 1) + ' sur 20' : 'Retrouve tes leçons pour continuer à pratiquer.'}</p>
-        <div class="hero-actions">${profile.level === null ? action('diagnostic','Faire mon diagnostic <span aria-hidden="true">→</span>') : lesson ? lessonLink(lesson, started ? 'Continuer mon parcours →' : 'Commencer ma première leçon →') : action('parcours','Revoir mes leçons →')}</div>
+        ${needsDiagnostic ? '' : `<p class="eyebrow">${stage.name}</p>`}
+        <h1>${needsDiagnostic ? 'Découvre ta voix' : lesson ? 'À toi de chanter' : 'Parcours terminé'}</h1>
+        <p>${needsDiagnostic ? 'Trouve ton point de départ avec Melody.' : lesson ? 'Reprends là où tu en es, à ton rythme.' : 'Retrouve tes leçons pour continuer à pratiquer.'}</p>
+        <div class="hero-actions">${needsDiagnostic ? action('diagnostic','Faire mon diagnostic →') : lesson ? lessonLink(lesson, 'Travailler ma voix →') : action('parcours','Revoir mes leçons →')}</div>
       </div>
-      <div class="hero-art">${illustration(level, lesson || profile.level === null ? 'idle' : 'success')}</div>
+      <div class="hero-art">${illustration(level, lesson || needsDiagnostic ? 'idle' : 'success')}</div>
     </section>`;
 }
 
@@ -77,6 +77,9 @@ function showQuestion() {
       return;
     }
     profile.level = levelFromAnswers(answers);
+    selectedMap = null;
+    mascotFrom = undefined;
+    finishedLesson = undefined;
     saveProfile(profile);
     location.replace('#resultat');
   };
@@ -88,14 +91,13 @@ function showResult() {
   if (profile.level === null) { showStudio(); return; }
   const level = profile.level;
   const stage = stages[level];
-  const lesson = nextLesson(level);
   root.innerHTML = `
     <section class="hero result theme-${stage.theme}">
       <div class="hero-body">
         <p class="eyebrow">Ton point de départ · Niveau ${level + 1}</p>
         <h1>${stage.name}</h1>
         <p>${stage.focus}.</p>
-        <div class="hero-actions">${lesson ? lessonLink(lesson, 'Ouvrir ma prochaine leçon →') : action('parcours','Revoir mes leçons →')}</div>
+        <div class="hero-actions">${action('parcours','Voir mon parcours →')}</div>
       </div>
       <div class="hero-art">${illustration(level,'success')}</div>
     </section>`;
@@ -106,57 +108,58 @@ function showPath() {
     root.innerHTML = `<section class="surface empty"><h1 class="page-title">Mon parcours</h1><p>Le diagnostic te donne un point de départ adapté.</p>${action('diagnostic','Faire mon diagnostic →')}</section>`;
     return;
   }
-  const level = profile.level;
-  const stage = stages[level];
-  const done = getProgress(level);
-  const next = nextLesson(level);
-  root.innerHTML = `
-    <div class="path-head surface theme-${stage.theme}">
-      <img alt="" src="${portrait(level)}" width="72" height="72">
-      <div><h1 class="page-title">Mon parcours</h1><p>${stage.name} · ${done.length} / 20 leçons terminées</p></div>
-      <progress value="${done.length}" max="20" aria-label="Leçons terminées"></progress>
-    </div>
-    <div class="path-groups">
-      ${programmesByLevel[level].map((group,index) => `
-        <details class="surface path-group" ${group.title === next?.group || (!next && index === 0) ? 'open' : ''}>
-          <summary><span>${group.title}</span><small>${group.lessons.filter(lesson => done.includes(lesson.index)).length} / ${group.lessons.length}</small></summary>
-          <ol start="${group.lessons[0].index + 1}">${group.lessons.map(lesson => {
-            const completed = done.includes(lesson.index);
-            const current = next?.index === lesson.index;
-            const label = `<span class="lesson-index">${completed ? '✓' : lesson.index + 1}</span><span>${lesson.title}</span><small>${current ? 'À faire →' : completed ? 'Revoir →' : 'À venir'}</small>`;
-            return completed || current ? `<li><a ${current ? 'aria-current="step"' : ''} href="#lecon/${lesson.index}">${label}</a></li>` : `<li><div class="upcoming">${label}</div></li>`;
-          }).join('')}</ol>
-        </details>
-      `).join('')}
-    </div>`;
+  const fromLesson = mascotFrom;
+  mascotFrom = undefined;
+  showJourney(root, profile, {level: profile.level, selectedMap, fromLesson, onSelect(map) {
+    selectedMap = map;
+    showPath();
+    root.querySelector('#map-title').setAttribute('tabindex','-1');
+    root.querySelector('#map-title').focus({preventScroll:true});
+  }});
 }
 
 function showLesson(index) {
   const level = profile.level;
   const lesson = level === null ? null : lessonsByLevel[level][index];
-  if (!lesson || (nextLesson(level)?.index !== index && !getProgress(level).includes(index))) {
-    showPath();
-    return;
-  }
-  cleanup = startSession(root, {level, lesson, profile, onFinish() {
-    if (!getProgress(level).includes(index)) getProgress(level).push(index);
+  const next = level === null ? null : nextLesson(profile, level);
+  const available = lesson && (next?.index === index || getProgress(level).includes(index) || profile.skipped[level].includes(index));
+  if (!available) { location.replace('#accueil'); return; }
+  const group = programmesByLevel[level][groupFor(level,index)];
+  const groupDone = () => group.lessons.filter(item => getProgress(level).includes(item.index)).length;
+  const previous = getProgress(level).includes(index);
+  cleanup = startSession(root, {level, lesson, profile, group, onSkip() {
+    finishedLesson = undefined;
+    if (!previous && !profile.skipped[level].includes(index)) profile.skipped[level].push(index);
     saveProfile(profile);
-    finishedLesson = lesson;
-    visit('bilan');
+    selectedMap = null;
+    mascotFrom = index;
+    const following = nextLesson(profile, level, false);
+    location.replace(!previous && following && following.index !== index ? '#lecon/' + following.index : '#parcours');
+  }, onFinish() {
+    if (!previous) getProgress(level).push(index);
+    profile.skipped[level] = profile.skipped[level].filter(item => item !== index);
+    saveProfile(profile);
+    selectedMap = null;
+    mascotFrom = index;
+    finishedLesson = {lesson, group, completed: groupDone(), points: previous ? 0 : lessonPoints};
+    location.replace('#bilan');
   }});
 }
 
 function showSummary() {
-  if (!finishedLesson || profile.level === null) { showPath(); return; }
+  if (!finishedLesson || profile.level === null) { location.replace('#accueil'); return; }
   const level = profile.level;
-  const next = nextLesson(level);
+  const {lesson, group, completed, points} = finishedLesson;
+  const next = nextLesson(profile, level);
+  const doneGroup = completed === group.lessons.length;
   root.innerHTML = `
-    <section class="hero result theme-${stages[level].theme}">
+    <section class="hero result celebration theme-${stages[level].theme}">
       <div class="hero-body">
-        <p class="eyebrow">${stages[level].name} · ${getProgress(level).length} / 20</p>
-        <h1>Leçon terminée</h1>
-        <p>${finishedLesson.title}.</p>
-        <div class="hero-actions">${next ? lessonLink(next,'Leçon suivante →') : ''}${action('parcours','Voir mon parcours',next ? 'secondary' : 'primary')}</div>
+        <p class="eyebrow">${group.title}</p>
+        <h1>${doneGroup && points ? 'Carte terminée !' : 'Bravo !'}</h1>
+        <p>${lesson.title} · Leçon terminée</p>
+        <div class="celebration-stats"><span><strong>${completed} / ${group.lessons.length}</strong><small>Sur cette carte</small></span><span><strong>${points ? '+' + points : '✓'}</strong><small>${points ? 'Points' : 'Révision'}</small></span></div>
+        <div class="hero-actions">${next ? lessonLink(next,'Leçon suivante →') : ''}${action('parcours','Voir ma carte',next ? 'secondary' : 'primary')}</div>
       </div>
       <div class="hero-art">${illustration(level,'success')}</div>
     </section>`;
@@ -175,7 +178,7 @@ function render() {
     questionIndex = 0;
   }
   if (route === 'reglages' || route === 'rythme') currentTab = 'reglages';
-  else if (route === 'parcours' || route.startsWith('lecon/') || route === 'bilan') currentTab = 'parcours';
+  else if (route === 'parcours' || route === 'resultat') currentTab = 'parcours';
   else if (route !== 'diagnostic') currentTab = 'accueil';
   previousRoute = route;
   document.querySelectorAll('nav a').forEach(link => {

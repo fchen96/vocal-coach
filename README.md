@@ -2,7 +2,7 @@
 
 [Ouvrir Melody](https://fchen96.github.io/vocal-coach/)
 
-Dans Safari sur iPhone, choisir **Partager → Sur l’écran d’accueil → Ajouter**. Le portrait vert sert d’icône.
+Dans Safari sur iPhone, choisir **Partager → Sur l’écran d’accueil → Ajouter**. Le portrait Lagon Bubble au béret bleu sert d’icône.
 
 ## Lancer le projet
 
@@ -21,12 +21,14 @@ Servir ce dossier avec `python3 -m http.server 8000`, puis ouvrir `http://localh
 
 | Niveau | idle | speaking | success | muted | loading | error | Portrait |
 |---|---|---|---|---|---|---|---|
-| 1 · Lagon Bubble | 1260 | 1261 | 1262 | 1263 | 1264 | 1265 | 1228 |
-| 2 · Pop Star | 1216 | 1217 | 1218 | 1219 | 1220 | 1221 | 1229 |
-| 3 · Diva Ocean | 1222 | 1223 | 1224 | 1225 | 1226 | 1227 | 1230 |
+| 1 · Lagon Bubble | 1260 | 1261 | 1262 | 1263 | 1264 | 1265 | 1272 |
+| 2 · Pop Star | 1216 | 1217 | 1218 | 1219 | 1220 | 1221 | 1275 |
+| 3 · Diva Ocean | 1222 | 1223 | 1224 | 1225 | 1226 | 1227 | 1276 |
 
 Chaque numéro correspond à un fichier IMG fourni. Le numéro 1231 correspond au portrait de groupe. Les poses suivent la convention `melodie_lvl{niveau}_{état}`. Les originaux des poses Lagon Bubble sont en JPEG, ceux des autres poses en PNG. Remplacer l’export WebP au même chemin pour actualiser une pose.
 
 ## Parcours pédagogique
 
-Les sept réponses sont autoévaluées. Les scores de 0 à 7, de 8 à 14 et de 15 à 21 orientent respectivement vers Lagon Bubble, Pop Star et Diva Ocean. La première leçon du niveau recommandé est immédiatement disponible. On peut continuer à son rythme et revoir les leçons terminées. Les leçons guidées sont cochées après la pratique. Les exercices de justesse utilisent le micro à la demande et analysent son signal sur l’appareil.
+Les sept réponses sont autoévaluées. Les scores de 0 à 7, de 8 à 14 et de 15 à 21 orientent respectivement vers Lagon Bubble, Pop Star et Diva Ocean. La première leçon du niveau recommandé est immédiatement disponible. Le Studio ouvre la prochaine leçon. Mon parcours affiche une carte par thème. Une leçon terminée rapporte 10 points à la première fin. Une leçon passée reste accessible sur sa carte. Les leçons guidées sont cochées après la pratique. Les exercices de justesse utilisent le micro à la demande et analysent son signal sur l’appareil.
+
+Dans le Studio, les six poses du niveau actif sont préparées avant chaque transition. Le composant de mascotte combine fondu, mouvement continu et réaction ponctuelle, avec une variante immobile lorsque la réduction des animations est activée.

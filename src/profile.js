@@ -8,6 +8,7 @@ export function loadProfile() {
     ...saved,
     level: [0,1,2].includes(saved?.level) ? saved.level : null,
     progress: saved?.progress ?? [[],[],[]],
+    skipped: saved?.skipped ?? [[],[],[]],
     rate: saved?.rate ?? (saved?.voice === 'naturel' ? 'naturel' : 'lent'),
     tone: saved?.tone ?? 'neutre',
     read: saved?.read ?? false,

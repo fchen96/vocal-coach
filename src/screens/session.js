@@ -1,6 +1,7 @@
 import {StudioAudio} from '../audio/studio.js';
 import {speak, stopVoice} from '../audio/voice.js';
-import {illustration, mascot, preloadPoses, stages} from '../assets.js';
+import {illustration} from '../assets.js';
+import {animateMascot} from './mascot-motion.js';
 import {practiceBeats} from '../profile.js';
 
 const microphoneLabels = {
@@ -10,7 +11,7 @@ const microphoneLabels = {
   error: ['Micro indisponible', 'Réessayer le micro']
 };
 
-export function startSession(root, {level, lesson, profile, onFinish}) {
+export function startSession(root, {level, lesson, profile, group, onFinish, onSkip}) {
   const audio = new StudioAudio();
   const base = profile.preferredHz >= 100 && profile.preferredHz <= 350 ? profile.preferredHz : 196;
   const timed = lesson.kind === 'timer';
@@ -20,15 +21,20 @@ export function startSession(root, {level, lesson, profile, onFinish}) {
   const example = pitch || direction || beats || lesson.kind === 'melody';
   const rising = Math.random() >= 0.5;
   let mode = 'muted', listeningFeedback = '', previousSample = '', sampleCount = 0;
+  let matched = false;
   let tick, soundEnd, running = false, didStart = false, disposed = false, playing = false, heard = false;
   let seconds = timed ? lesson.value : 0;
-  preloadPoses(level);
+  const step = group.lessons.findIndex(item => item.index === lesson.index) + 1;
   root.innerHTML = `
     <section class="lesson surface">
+      <header class="lesson-progress">
+        <a class="quiet-link" href="#accueil" aria-label="Retour au studio">‹ Studio</a>
+        <div><p>${group.title}</p><progress value="${step}" max="${group.lessons.length}" aria-label="Position dans le thème"></progress></div>
+        <span>${step} / ${group.lessons.length}</span>
+      </header>
       <div class="lesson-art">${illustration(level, pitch ? 'muted' : 'idle')}</div>
       <div class="lesson-body">
-        <a class="quiet-link" href="#parcours">‹ Mon parcours</a>
-        <p class="eyebrow">${stages[level].name} · Leçon ${lesson.index + 1} sur 20</p>
+
         <h1 class="page-title">${lesson.title}</h1>
         <p class="lesson-instruction">${lesson.instruction}</p>
         ${timed ? `<div class="timer"><progress aria-label="Temps d’exercice" max="${lesson.value}" value="0"></progress><output>${seconds} s</output></div>` : ''}
@@ -37,7 +43,8 @@ export function startSession(root, {level, lesson, profile, onFinish}) {
         ${pitch ? '<div class="mic-area" data-mic="muted"><span class="mic-state" role="status">Micro coupé</span><button class="button mic-button" id="mic">Activer le micro</button></div>' : ''}
         ${example ? '<p class="live" id="feedback" role="status"></p>' : ''}
         <div class="lesson-actions">
-          <button class="button primary" id="practice">${timed || !example ? 'Démarrer l’exercice' : 'J’ai fait l’exercice'}</button>
+          <button class="button primary" id="practice" ${pitch || (example && !direction) ? 'disabled' : ''}>${example ? 'Continuer' : 'Démarrer l’exercice'}</button>
+          <button class="quiet-link skip-link" type="button" id="skip">Passer cet exercice</button>
         </div>
       </div>
     </section>`;
@@ -48,10 +55,8 @@ export function startSession(root, {level, lesson, profile, onFinish}) {
   const originalExample = exampleButton?.textContent;
   const art = select('.art');
 
-  function pose(state) {
-    art.dataset.pose = state;
-    art.querySelector('img').src = mascot(level, state);
-  }
+  const pose = animateMascot(art, level);
+  select('#skip').onclick = onSkip;
 
   function feedback(text) {
     if (text !== listeningFeedback) {
@@ -84,7 +89,15 @@ export function startSession(root, {level, lesson, profile, onFinish}) {
     }
     sampleCount = message === previousSample ? sampleCount + 1 : 0;
     previousSample = message;
-    if (sampleCount === 4) feedback(message);
+    if (sampleCount !== 4) return;
+    if (message === 'Tu as trouvé la note !' && !matched) {
+      matched = true;
+      primary.disabled = false;
+      pose('success');
+    } else if (message !== 'Tu as trouvé la note !' && art.dataset.pose === 'success') {
+      pose('idle');
+    }
+    feedback(message);
   }
 
   if (mic) mic.onclick = async () => {
@@ -135,10 +148,9 @@ export function startSession(root, {level, lesson, profile, onFinish}) {
       soundEnd = setTimeout(() => {
         stopExample();
         pose(pitch ? 'muted' : 'idle');
-        if (direction) {
-          heard = true;
-          select('.directions').hidden = false;
-        }
+        heard = true;
+        if (direction) select('.directions').hidden = false;
+        else if (!pitch) primary.disabled = false;
       }, duration);
     } catch {
       if (disposed) return;
@@ -155,9 +167,10 @@ export function startSession(root, {level, lesson, profile, onFinish}) {
         if (!heard || playing) return;
         const correct = (button.dataset.answer === 'up') === rising;
         feedback(correct ? 'Bien entendu !' : rising ? 'La deuxième note était plus haute. Réécoute si tu veux.' : 'La deuxième note était plus basse. Réécoute si tu veux.');
-        if (correct) pose('success');
-        primary.hidden = false;
-        primary.textContent = 'Continuer';
+        if (correct) {
+          pose('success');
+          primary.hidden = false;
+        }
       };
     });
   }
@@ -190,11 +203,16 @@ export function startSession(root, {level, lesson, profile, onFinish}) {
 
   primary.onclick = () => {
     if (example || (didStart && (!timed || seconds === 0))) { onFinish(); return; }
-    if (running) { pauseTimer(); stopVoice(); return; }
-    if (!didStart && profile.read) speak(lesson.instruction, profile);
+    if (running) { pauseTimer(); stopVoice(); pose('idle'); return; }
+    if (!didStart && profile.read) {
+      pose('speaking');
+      speak(lesson.instruction, profile, () => {
+        if (!disposed && (!timed || seconds > 0) && !document.hidden) pose('idle');
+      });
+    }
     didStart = true;
     if (timed) runTimer();
-    else primary.textContent = 'J’ai fait l’exercice';
+    else primary.textContent = 'Continuer';
   };
 
   function onVisibilityChange() {

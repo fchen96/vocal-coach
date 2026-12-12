@@ -12,10 +12,9 @@ export function portrait(index) {
   return new URL('../assets/icons/melodie_' + stages[index].icon + '.webp', import.meta.url).href;
 }
 
-export function preloadPoses(index) {
-  for (const pose of ['idle','speaking','success','muted','loading','error']) new Image().src = mascot(index, pose);
-}
-
 export function illustration(level, pose = 'idle') {
-  return `<div class="art art--${stages[level].theme}" data-pose="${pose}"><img src="${mascot(level, pose)}" alt="" width="640" height="640"></div>`;
+  return `<div class="art art--${stages[level].theme}" data-pose="${pose}">
+    <div class="art-motion"><div class="art-frames">
+      <img class="art-frame" src="${mascot(level, pose)}" data-frame="${pose}" data-visible alt="" width="640" height="640">
+    </div></div></div>`;
 }
