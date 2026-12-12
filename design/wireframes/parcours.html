@@ -590,7 +590,7 @@ const screens = [
     badgeStatus: 'capture 16 (ref)',
     uxGoal: "Offrir une authentification rapide en un clic (Apple / Google) aux utilisateurs qui réinstallent l'application.",
     improvements: [
-      "Écran ajouté suite à l'audit UX (basé sur ta capture 16 Duolingo).",
+      "Écran de connexion ajouté lors de la revue du parcours.",
       "Boutons OAuth prioritaires en bas d'écran pour réduire la saisie clavier sur mobile."
     ],
     render: (interactive) => `
@@ -720,7 +720,7 @@ const screens = [
     uxGoal: "Calibrer la difficulté initiale selon l'expérience déclarée de l'utilisateur.",
     improvements: [
       "Reprend tes 3 niveaux (« Je débute », « Je chante un peu », « Je chante souvent »).",
-      "Ajout des barres de signal progressives à gauche (inspirées de ta capture 7 Duolingo) pour faciliter le repérage visuel."
+      "Barres de signal progressives à gauche pour faciliter le repérage visuel."
     ],
     render: (interactive, st) => {
       const opts = [
@@ -818,7 +818,7 @@ const screens = [
     uxGoal: "Prouver les bénéfices concrets à 3 mois avant de proposer le test vocal.",
     improvements: [
       "Correction critique de ton wireframe 6 V1 où le 3e bloc était coupé et le bouton CONTINUER masqué.",
-      "Ajout des icônes visuelles à gauche (comme sur ta capture 9 Duolingo) et ancrage du CTA en bas."
+      "Icônes de repérage à gauche et action principale en bas."
     ],
     render: (interactive) => `
       <div class="dynamic-island"></div>
@@ -1006,7 +1006,7 @@ const screens = [
     uxGoal: "Visualiser immédiatement le point de départ et les prochains paliers de progression vocale.",
     improvements: [
       "Score dynamique : affiche « Score 5 » si le test vocal a été effectué, ou « Score 1 » si parcours Bases.",
-      "Timeline verticale inspirée de ta capture 11 Duolingo appliquée au chant."
+      "Progression des compétences sous forme de liste chronologique."
     ],
     render: (interactive, st) => {
       const tested = interactive && st.micTested;
@@ -1139,7 +1139,7 @@ const screens = [
     badgeStatus: 'nouveau (arrivée)',
     uxGoal: "Faire vivre immédiatement la première victoire vocale (séance de 2 min) avant toute création de compte.",
     improvements: [
-      "Arrivée directe sur le parcours d'apprentissage façon Duolingo adapté au chant.",
+      "Arrivée sur le parcours d’apprentissage du chant.",
       "Header gamifié (Score vocal, Flamme 0j, Énergie vocale) et bouton « COMMENCER • 2 MIN » actif."
     ],
     render: (interactive, st) => {

@@ -27,6 +27,12 @@ Servir ce dossier avec `python3 -m http.server 8000`, puis ouvrir `http://localh
 
 Chaque numéro correspond à un fichier IMG fourni. Le numéro 1231 correspond au portrait de groupe. Les six poses Lagon Bubble utilisent les SVG transparents `melody_lvl1_{état}.svg`. Le portrait du logotype et du parcours utilise `assets/icons/melody-lagon-avatar.svg`. Les poses Pop Star et Diva Ocean utilisent les WebP historiques. Les originaux sont conservés dans `design/originals/`.
 
+## Conception
+
+- [Charte graphique Melody V2](design/charte/Melody-Charte-graphique-V2.pdf)
+- [Wireframe interactif de la première séance](design/wireframes/studio.html)
+- [Parcours cible et conditions de test](design/README.md)
+
 ## Parcours pédagogique
 
 Les sept réponses sont autoévaluées. Les scores de 0 à 7, de 8 à 14 et de 15 à 21 orientent respectivement vers Lagon Bubble, Pop Star et Diva Ocean. La première leçon du niveau recommandé est immédiatement disponible. Le Studio ouvre la prochaine leçon. Mon parcours affiche une carte par thème. Une leçon terminée rapporte 10 points à la première fin. Une leçon passée reste accessible sur sa carte. Les leçons guidées sont cochées après la pratique. Les exercices de justesse utilisent le micro à la demande et analysent son signal sur l’appareil.
