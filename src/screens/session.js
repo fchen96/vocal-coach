@@ -1,121 +1,218 @@
 import {StudioAudio} from '../audio/studio.js';
-import {mascot, preloadPoses} from '../assets.js';
+import {speak, stopVoice} from '../audio/voice.js';
+import {illustration, mascot, preloadPoses, stages} from '../assets.js';
+import {practiceBeats} from '../profile.js';
 
-const noteNames = ['Do','Do♯','Ré','Mi♭','Mi','Fa','Fa♯','Sol','La♭','La','Si♭','Si'];
-function noteName(hz) {
-  const midi = Math.round(69 + 12 * Math.log2(hz / 440));
-  return noteNames[midi % 12] + (Math.floor(midi / 12) - 1);
-}
-export function startSession(root, {stage, difficulty, calibration, preferredHz, voice, onFinish}) {
+const microphoneLabels = {
+  muted: ['Micro coupé', 'Activer le micro'],
+  loading: ['Connexion au micro…', 'Activation…'],
+  idle: ['Micro actif', 'Couper le micro'],
+  error: ['Micro indisponible', 'Réessayer le micro']
+};
+
+export function startSession(root, {level, lesson, profile, onFinish}) {
   const audio = new StudioAudio();
-  const required = [2,3,4][difficulty] || 2;
-  const targets = [preferredHz || [261.63,329.63,392][difficulty] || 261.63, 329.63, 392, 440];
-  let step = 0, mode = 'muted', since = null, previousTime = null, best = 0, measured = false;
-  let completed = 0, disposed = false, stablePitch = [], lastPhrase = '', toneTimeout;
-  preloadPoses(stage);
-  root.innerHTML = `<section class="panel studio"><p class="eyebrow" id="step"></p><h1 id="exercise"></h1>
-    <p id="instruction"></p><img class="mascot" alt="Mélodie" width="220" height="220">
-    <div class="status" id="feedback" aria-live="polite"></div><div class="meter" aria-hidden="true"><i hidden></i></div>
-    <div class="mono" id="reading"></div><progress id="hold" value="0" max="${required}" aria-label="Durée de tenue"></progress>
-    <div class="actions"><button id="reference">♪ Écouter la note</button><button class="primary" id="mic">Activer le micro</button></div>
-    <div class="actions"><button id="finish" class="back"></button><button id="coach" class="back">Écouter la consigne</button></div></section>`;
-  const el = id => root.querySelector('#' + id);
-  const marker = root.querySelector('.meter i');
-  function feedback(phrase) {
-    if (phrase !== lastPhrase) {el('feedback').textContent = phrase; lastPhrase = phrase;}
+  const base = profile.preferredHz >= 100 && profile.preferredHz <= 350 ? profile.preferredHz : 196;
+  const timed = lesson.kind === 'timer';
+  const pitch = lesson.kind === 'pitch';
+  const direction = lesson.kind === 'direction';
+  const beats = lesson.kind === 'beat';
+  const example = pitch || direction || beats || lesson.kind === 'melody';
+  const rising = Math.random() >= 0.5;
+  let mode = 'muted', listeningFeedback = '', previousSample = '', sampleCount = 0;
+  let tick, soundEnd, running = false, didStart = false, disposed = false, playing = false, heard = false;
+  let seconds = timed ? lesson.value : 0;
+  preloadPoses(level);
+  root.innerHTML = `
+    <section class="lesson surface">
+      <div class="lesson-art">${illustration(level, pitch ? 'muted' : 'idle')}</div>
+      <div class="lesson-body">
+        <a class="quiet-link" href="#parcours">‹ Mon parcours</a>
+        <p class="eyebrow">${stages[level].name} · Leçon ${lesson.index + 1} sur 20</p>
+        <h1 class="page-title">${lesson.title}</h1>
+        <p class="lesson-instruction">${lesson.instruction}</p>
+        ${timed ? `<div class="timer"><progress aria-label="Temps d’exercice" max="${lesson.value}" value="0"></progress><output>${seconds} s</output></div>` : ''}
+        ${example ? `<button id="example" class="button secondary">${beats ? 'Jouer les battements' : direction ? 'Écouter les deux notes' : pitch ? 'Écouter la note' : 'Écouter le motif'}</button>` : ''}
+        ${direction ? '<div class="directions" hidden><button class="button secondary" data-answer="up">↑ Plus haute</button><button class="button secondary" data-answer="down">↓ Plus basse</button></div>' : ''}
+        ${pitch ? '<div class="mic-area" data-mic="muted"><span class="mic-state" role="status">Micro coupé</span><button class="button mic-button" id="mic">Activer le micro</button></div>' : ''}
+        ${example ? '<p class="live" id="feedback" role="status"></p>' : ''}
+        <div class="lesson-actions">
+          <button class="button primary" id="practice">${timed || !example ? 'Démarrer l’exercice' : 'J’ai fait l’exercice'}</button>
+        </div>
+      </div>
+    </section>`;
+  const select = selector => root.querySelector(selector);
+  const primary = select('#practice');
+  const mic = select('#mic');
+  const exampleButton = select('#example');
+  const originalExample = exampleButton?.textContent;
+  const art = select('.art');
+
+  function pose(state) {
+    art.dataset.pose = state;
+    art.querySelector('img').src = mascot(level, state);
   }
-  function state(next, phrase) {
-    mode = next;
-    root.querySelector('.mascot').src = mascot(stage,next);
-    feedback(phrase);
-    el('mic').disabled = next === 'loading';
-    el('reference').disabled = el('coach').disabled = ['success','loading','speaking'].includes(next);
-    el('mic').textContent = {idle:'Couper le micro', loading:'Activation…',error:'Réessayer le micro',success:calibration?'Garder cette note':'Continuer'}[next] || 'Activer le micro';
-    if (next !== 'idle') {
-      since = previousTime = null; marker.hidden = true;
-      if (next !== 'success') {el('reading').textContent = ''; el('hold').value = 0;}
+
+  function feedback(text) {
+    if (text !== listeningFeedback) {
+      select('#feedback').textContent = text;
+      listeningFeedback = text;
     }
   }
-  function intro() {
-    el('step').textContent = calibration ? 'Point de départ' : 'Studio vocal · ' + (step + 1) + ' / 4';
-    el('exercise').innerHTML = calibration ? 'Trouve ta note de départ' : 'Tiens un <span class="target">' + noteName(targets[step]) + '</span>';
-    el('instruction').textContent = calibration ? 'Chante un « ah » confortable et régulier pendant une seconde.' : 'Écoute la note, puis tiens-la pendant ' + required + ' secondes.';
-    el('reference').hidden = calibration;
-    el('hold').max = calibration ? 1 : required;
-    el('finish').textContent = calibration ? 'Passer le test' : 'Terminer la séance';
-    state('muted','Micro coupé');
+
+  function micState(state, message = '') {
+    mode = state;
+    const [label, action] = microphoneLabels[state];
+    select('.mic-area').dataset.mic = state;
+    select('.mic-state').textContent = label;
+    mic.disabled = state === 'loading';
+    mic.textContent = action;
+    exampleButton.disabled = state === 'loading';
+    previousSample = '';
+    sampleCount = 0;
+    feedback(message);
+    pose(state);
   }
-  function sample(hz, now) {
-    if (disposed || mode !== 'idle') return;
-    if (!hz) {
-      feedback('J’écoute… Chante une note.');
-      el('reading').textContent = ''; marker.hidden = true; el('hold').value = 0;
-      since = previousTime = null; stablePitch = []; return;
+
+  function listen(hz) {
+    if (mode !== 'idle') return;
+    let message = 'Fredonne sur une hauteur confortable.';
+    if (hz) {
+      const distance = Math.log2(hz / base);
+      const cents = (distance - Math.round(distance)) * 1200;
+      message = Math.abs(cents) < 38 ? 'Tu as trouvé la note !' : cents < 0 ? 'Essaie un peu plus haut.' : 'Essaie un peu plus bas.';
     }
-    measured = true;
-    const target = calibration ? stablePitch[0] || hz : targets[step];
-    const cents = Math.round(1200 * Math.log2(hz / target));
-    const good = Math.abs(cents) <= (calibration ? 35 : 25);
-    marker.hidden = false; marker.style.left = Math.max(1,Math.min(99,50 + cents / 2)) + '%';
-    el('reading').textContent = noteName(hz) + ' · ' + Math.round(hz) + ' Hz' + (calibration ? '' : ' · ' + (cents > 0 ? '+' : '') + cents + ' cents');
-    feedback(good ? 'Garde cette note' : calibration ? 'Tiens la même hauteur' : cents < 0 ? 'Monte légèrement' : 'Descends légèrement');
-    if (!good || (previousTime && now - previousTime > 240)) {since = null; stablePitch = [];}
-    previousTime = now;
-    if (calibration) stablePitch.push(hz);
-    if (good) since ??= now;
-    const held = since === null ? 0 : (now - since) / 1000;
-    el('hold').value = held; best = Math.max(best,held);
-    if (held < el('hold').max) return;
-    if (!calibration) completed++;
-    audio.stop();
-    state('success',calibration ? 'Note de départ trouvée' : 'Bravo, note tenue !');
+    sampleCount = message === previousSample ? sampleCount + 1 : 0;
+    previousSample = message;
+    if (sampleCount === 4) feedback(message);
   }
-  function silence() {
-    clearTimeout(toneTimeout); audio.stop();
-    if ('speechSynthesis' in window) speechSynthesis.cancel();
-  }
-  async function microphone() {
-    if (mode === 'success') {
-      if (calibration) {
-        const hz = stablePitch.reduce((a,b) => a+b,0) / stablePitch.length;
-        onFinish({hz:440 * 2 ** (Math.round(12 * Math.log2(hz / 440)) / 12)}); return;
-      }
-      if (++step === targets.length) {onFinish({best, completed, measured}); return;}
-      intro(); return;
+
+  if (mic) mic.onclick = async () => {
+    if (mode === 'idle') {
+      audio.stop();
+      micState('muted');
+      return;
     }
-    if (mode === 'idle') {silence(); state('muted','Micro coupé'); return;}
-    silence(); stablePitch = [];
-    state('loading','Ouverture du micro…');
+    stopExample();
+    micState('loading');
     try {
-      await audio.listen(sample, () => {if (!disposed) {audio.stop(); state('error','Micro déconnecté. Rebranche-le puis réessaie.');}});
-      if (!disposed && mode === 'loading') state('idle','J’écoute… Chante une note.');
+      await audio.listen(listen, () => {
+        if (!disposed) { audio.stop(); micState('error', 'Le micro s’est déconnecté. Tu peux réessayer.'); }
+      });
+      if (!disposed && mode === 'loading') micState('idle', 'Je t’écoute. Fredonne quand tu es prêt.');
     } catch (error) {
       if (disposed || mode !== 'loading') return;
       audio.stop();
-      state('error', error.name === 'NotAllowedError' ? 'Micro bloqué. Autorise le micro dans les réglages du site, puis réessaie.' : 'Micro indisponible. Vérifie ton appareil puis réessaie.');
+      const message = error.name === 'NotAllowedError' ? 'Autorise le micro dans les réglages du site pour obtenir un retour.' : 'Vérifie ton micro ou poursuis l’exercice à l’oreille.';
+      micState('error', message);
     }
-  }
-  el('mic').onclick = microphone;
-  el('finish').onclick = () => onFinish(calibration ? {} : {best,completed,measured});
-  el('reference').onclick = async () => {
-    if (mode === 'success' || mode === 'loading') return;
-    silence(); state('speaking','Écoute la note de référence');
-    try {await audio.reference(targets[step]);} catch {if (!disposed) state('error','Lecture audio indisponible.'); return;}
-    if (!disposed && mode === 'speaking') toneTimeout = setTimeout(() => state('muted','À toi de chanter'),1250);
   };
-  if (!('speechSynthesis' in window)) el('coach').hidden = true;
-  el('coach').onclick = () => {
-    if (mode === 'success' || mode === 'loading') return;
-    silence(); state('speaking','Mélodie parle');
-    const utterance = new SpeechSynthesisUtterance(el('exercise').textContent + '. ' + el('instruction').textContent);
-    utterance.lang = 'fr-FR'; utterance.rate = voice === 'calme' ? 0.85 : 1;
-    utterance.onend = utterance.onerror = () => {if (!disposed && mode === 'speaking') state('muted','À toi de chanter');};
-    speechSynthesis.speak(utterance);
-  };
-  function pause() {
-    if (document.hidden && mode !== 'success') {silence(); state('muted','Micro en pause');}
+
+  function stopExample() {
+    clearTimeout(soundEnd);
+    audio.stop();
+    playing = false;
+    if (exampleButton) exampleButton.textContent = originalExample;
   }
-  document.addEventListener('visibilitychange',pause);
-  intro();
-  return () => {disposed = true; document.removeEventListener('visibilitychange',pause); silence(); audio.close();};
+
+  if (exampleButton) exampleButton.onclick = async () => {
+    if (playing) {
+      stopExample();
+      pose(pitch ? mode : 'idle');
+      feedback('');
+      return;
+    }
+    if (pitch) micState('muted');
+    const notes = beats ? [0,0,0,0] : direction ? (rising ? [0,7] : [7,0]) : lesson.value;
+    const frequencies = notes.map(note => (beats ? 720 : base) * 2 ** (note / 12));
+    playing = true;
+    pose('speaking');
+    exampleButton.textContent = 'Arrêter l’écoute';
+    feedback('');
+    try {
+      const duration = await audio.playNotes(frequencies, beats ? 60 / (practiceBeats[profile.tempo] ?? practiceBeats.naturel) : pitch ? 1.45 : 0.55);
+      if (disposed || duration === null) return;
+      soundEnd = setTimeout(() => {
+        stopExample();
+        pose(pitch ? 'muted' : 'idle');
+        if (direction) {
+          heard = true;
+          select('.directions').hidden = false;
+        }
+      }, duration);
+    } catch {
+      if (disposed) return;
+      stopExample();
+      pose(pitch ? 'muted' : 'idle');
+      feedback('Le son n’a pas pu être lu. Tu peux réessayer.');
+    }
+  };
+
+  if (direction) {
+    primary.hidden = true;
+    root.querySelectorAll('[data-answer]').forEach(button => {
+      button.onclick = () => {
+        if (!heard || playing) return;
+        const correct = (button.dataset.answer === 'up') === rising;
+        feedback(correct ? 'Bien entendu !' : rising ? 'La deuxième note était plus haute. Réécoute si tu veux.' : 'La deuxième note était plus basse. Réécoute si tu veux.');
+        if (correct) pose('success');
+        primary.hidden = false;
+        primary.textContent = 'Continuer';
+      };
+    });
+  }
+
+  function showTimer() {
+    select('output').value = seconds + ' s';
+    select('progress').value = lesson.value - seconds;
+  }
+
+  function pauseTimer() {
+    clearInterval(tick);
+    running = false;
+    if (seconds > 0) primary.textContent = 'Reprendre l’exercice';
+  }
+
+  function runTimer() {
+    running = true;
+    primary.textContent = 'Mettre en pause';
+    const end = performance.now() + seconds * 1000;
+    tick = setInterval(() => {
+      seconds = Math.max(0, Math.ceil((end - performance.now()) / 1000));
+      showTimer();
+      if (seconds === 0) {
+        pauseTimer();
+        primary.textContent = 'Continuer';
+        pose('success');
+      }
+    }, 100);
+  }
+
+  primary.onclick = () => {
+    if (example || (didStart && (!timed || seconds === 0))) { onFinish(); return; }
+    if (running) { pauseTimer(); stopVoice(); return; }
+    if (!didStart && profile.read) speak(lesson.instruction, profile);
+    didStart = true;
+    if (timed) runTimer();
+    else primary.textContent = 'J’ai fait l’exercice';
+  };
+
+  function onVisibilityChange() {
+    if (!document.hidden) return;
+    stopVoice();
+    stopExample();
+    if (running) pauseTimer();
+    if (pitch) micState('muted');
+    else if (art.dataset.pose === 'speaking') pose('idle');
+  }
+
+  document.addEventListener('visibilitychange', onVisibilityChange);
+  return () => {
+    disposed = true;
+    clearInterval(tick);
+    clearTimeout(soundEnd);
+    stopVoice();
+    audio.close();
+    document.removeEventListener('visibilitychange', onVisibilityChange);
+  };
 }
