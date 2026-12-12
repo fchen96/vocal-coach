@@ -42,10 +42,15 @@ nav a[aria-current] { background: #e7f7f1; color: var(--mint); }
 .art::before, .art::after { display: none; }
 .art--lagon, .art--lagon .art-motion { background: transparent; }
 .art--lagon .art-motion { mask-image: none; }
-.art--lagon [data-frame]:not([data-frame="idle"]):not([data-frame="success"]) {
+.art--lagon .art-frame {
   mix-blend-mode: multiply;
   mask-image: radial-gradient(ellipse at center,#000 67%,transparent 84%);
 }
+lagon-mascot { position: absolute; inset: 0; display: block; pointer-events: none; }
+lagon-mascot canvas { display: block; width: 100%; height: 100%; visibility: hidden; }
+.art--lagon[data-lagon-ready] lagon-mascot canvas { visibility: visible; }
+.art--lagon[data-lagon-ready] .art-frame { visibility: hidden; }
+.art--lagon[data-lagon-ready] .art-motion { mix-blend-mode: normal; animation: none; }
 .celebration-stats span { background: #fff; border-color: var(--edge); }
 .celebration-stats small { color: var(--muted); }
 

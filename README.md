@@ -31,7 +31,7 @@ Chaque numéro correspond à un fichier IMG fourni. Le numéro 1231 correspond a
 
 Les sept réponses sont autoévaluées. Les scores de 0 à 7, de 8 à 14 et de 15 à 21 orientent respectivement vers Lagon Bubble, Pop Star et Diva Ocean. La première leçon du niveau recommandé est immédiatement disponible. Le Studio ouvre la prochaine leçon. Mon parcours affiche une carte par thème. Une leçon terminée rapporte 10 points à la première fin. Une leçon passée reste accessible sur sa carte. Les leçons guidées sont cochées après la pratique. Les exercices de justesse utilisent le micro à la demande et analysent son signal sur l’appareil.
 
-Dans le Studio, les six poses du niveau actif sont préparées avant chaque transition. Le composant de mascotte combine fondu, mouvement continu et réaction ponctuelle, avec une variante immobile lorsque la réduction des animations est activée.
+Dans le Studio, Lagon Bubble charge ses six animations depuis `assets/mascot/lvl1_beginner/lagon-bubble.glb`. Les WebP apparaissent pendant le chargement et servent de repli si le rendu 3D est indisponible. Les trois niveaux respectent la préférence de réduction des animations. Le moteur embarqué utilise Three.js 0.187.0 et meshoptimizer 1.3.0 sous licence MIT.
 
 ## Première note
 

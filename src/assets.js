@@ -5,8 +5,7 @@ export const stages = [
 ];
 
 export function mascot(index, pose = 'idle') {
-  const extension = index === 0 && ['idle','success'].includes(pose) ? 'svg' : 'webp';
-  return new URL('../assets/mascot/' + stages[index].folder + '/melodie_lvl' + (index + 1) + '_' + pose + '.' + extension, import.meta.url).href;
+  return new URL('../assets/mascot/' + stages[index].folder + '/melodie_lvl' + (index + 1) + '_' + pose + '.webp', import.meta.url).href;
 }
 
 export function portrait(index) {
@@ -14,8 +13,10 @@ export function portrait(index) {
 }
 
 export function illustration(level, pose = 'idle') {
+  const model = level === 0 ? `<lagon-mascot pose="${pose}" aria-hidden="true"></lagon-mascot>` : '';
   return `<div class="art art--${stages[level].theme}" data-pose="${pose}">
     <div class="art-motion"><div class="art-frames">
       <img class="art-frame" src="${mascot(level, pose)}" data-frame="${pose}" data-visible alt="" width="640" height="640">
+      ${model}
     </div></div></div>`;
 }
