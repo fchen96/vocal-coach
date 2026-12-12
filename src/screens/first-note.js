@@ -1,4 +1,5 @@
 import {StudioAudio} from '../audio/studio.js';
+import {recordTake, showTake} from '../audio/take.js';
 import {illustration} from '../assets.js';
 import {icon} from '../icons.js';
 import {outcomes} from '../content/first-note.js';
@@ -7,25 +8,28 @@ import {animateMascot} from './mascot-motion.js';
 const references = { medium: 196, lower: 174.61 };
 const progressLabels = ['Écouter', 'Fredonner', 'Bilan'];
 
-export function startFirstNote(root, {level, exercise, onFinish}) {
+export function startFirstNote(root, {level, exercise, returnTo = 'accueil', onFinish}) {
   const audio = new StudioAudio();
-  const earOnly = exercise.notes.length > 1;
+  const measuresPitch = exercise.notes.length === 1;
   let screen = 'listen', reference = 'medium', listened = false, playing = false, disposed = false;
   let epoch = 0, playbackEnd, micState = 'muted', lastResult, stableSince, samples = [];
-  let setPose, feedbackText;
+  let setPose, feedbackText, capture, take, disposeTake, clock, startedAt;
   const pick = selector => root.querySelector(selector);
   const control = (label, id, type, glyph) => `<button class="button ${type}" id="${id}" type="button">${glyph ? icon(glyph) : ''}<span>${label}</span></button>`;
 
   function stopAudio() {
     epoch++;
     clearTimeout(playbackEnd);
+    clearInterval(clock);
+    capture?.stop();
+    capture = null;
     playing = false;
     audio.stop();
   }
 
   function listenCard() {
     return `<div class="note-audio">
-      <strong>${earOnly ? 'Motif de référence' : reference === 'lower' ? 'Note de référence plus grave' : 'Note de référence'}</strong>
+      <strong>${!measuresPitch ? 'Motif de référence' : reference === 'lower' ? 'Note de référence plus grave' : 'Note de référence'}</strong>
       ${control(listened ? 'Réécouter' : 'Jouer l’exemple', 'reference', 'secondary', 'play')}
       <p class="note-audio-status" role="status"></p>
     </div>`;
@@ -33,28 +37,32 @@ export function startFirstNote(root, {level, exercise, onFinish}) {
 
   function view(next) {
     stopAudio();
+    disposeTake?.();
+    take = null;
     screen = next;
     micState = 'muted';
     const steps = next === 'listen' ? 1 : 2;
     const views = {
       listen: ['Écoute l’exemple', 'Écoute une fois, puis imagine le son avant de fredonner.', listenCard(),
-        control(earOnly ? 'Pratiquer à l’oreille' : 'Fredonner à mon tour', 'continue', 'primary', 'next') +
-        (earOnly ? '' : control('Pratiquer à l’oreille', 'by-ear', 'subtle'))],
-      mic: ['Activer le micro ?', 'Melody utilise le micro pendant ton essai pour estimer la hauteur de ta voix.', '',
-        control('Activer le micro', 'mic', 'primary', 'mic') + control('Continuer à l’oreille', 'by-ear', 'subtle')],
-      practice: ['Fredonne à ton tour', exercise.instruction,
-        `<div class="note-meter">
-          <div class="note-meter-band" aria-hidden="true"><span>Zone cible</span><i hidden></i></div>
-          <div class="note-feedback" role="status">${icon('info')}<span>Approche-toi du micro et fredonne doucement.</span></div>
+        control('Je suis prêt à chanter', 'continue', 'primary', 'next')],
+      practice: ['À toi de chanter', exercise.instruction,
+        `<div class="note-micro" data-mic="muted">
+          <span class="note-micro-status" role="status">Micro coupé</span>
+          <time class="take-clock" aria-hidden="true">0:00</time>
         </div>
-        <div class="note-micro"><span class="note-micro-status" role="status"></span>${control('Activer le micro','mic','secondary','mic')}</div>
-        ${control(reference === 'lower' ? 'Reprendre la note initiale' : 'Essayer une note plus grave', 'lower', 'subtle')}`,
-        control('Terminer l’essai', 'finish', 'primary', 'next') + control('Continuer à l’oreille','by-ear','subtle')],
-      denied: ['Le micro est indisponible', 'Vérifie le micro et les autorisations du site, puis réessaie.',
+        ${measuresPitch ? `<div class="note-meter">
+          <div class="note-meter-band" aria-hidden="true"><span>Zone cible</span><i hidden></i></div>
+          <div class="note-feedback" role="status"></div>
+        </div>` : ''}
+        <div class="take-player"></div>
+        ${measuresPitch ? control(reference === 'lower' ? 'Reprendre la note initiale' : 'Essayer une note plus grave', 'lower', 'subtle') : ''}`,
+        control('Enregistrer ma voix','mic','primary','mic') + '<div id="take-actions" hidden>' +
+        control('Terminer l’essai', 'finish', 'primary', 'next') + control('Recommencer', 'retry', 'secondary', 'replay') + '</div>'],
+      denied: ['Le micro est indisponible', 'Vérifie les autorisations du site ou la connexion de ton micro, puis réessaie.',
         '<p class="note-incident">Tu peux aussi poursuivre l’exercice à l’oreille.</p>',
-        control('Réessayer le micro', 'mic', 'secondary', 'replay') + control('Continuer à l’oreille', 'by-ear', 'primary')],
+        control('Réessayer le micro', 'mic', 'primary', 'replay') + control('S’exercer à l’oreille', 'by-ear', 'subtle')],
       ear: ['Pratique à l’oreille', exercise.instruction, listenCard(),
-        control('Terminer sans mesure', 'finish', 'primary', 'next') + (earOnly ? '' : control('Revenir au micro', 'to-mic', 'subtle'))]
+        control('Terminer sans mesure', 'finish', 'primary', 'next') + control('Revenir au micro', 'to-mic', 'subtle')]
     };
     const [title, description, body, buttons] = views[next];
     const pose = next === 'denied' ? 'error' : next === 'practice' ? micState : 'idle';
@@ -69,12 +77,13 @@ export function startFirstNote(root, {level, exercise, onFinish}) {
     feedbackText = '';
     pick('h1').focus({preventScroll:true});
     const bind = (id, fn) => {const button = pick('#' + id); if (button) button.onclick = fn;};
-    bind('back-note', () => next === 'listen' ? location.replace('#accueil') : view('listen'));
+    bind('back-note', () => next === 'listen' ? location.replace('#' + returnTo) : view('listen'));
     bind('reference', play);
-    bind('continue', () => view(earOnly ? 'ear' : 'mic'));
+    bind('continue', () => view('practice'));
     bind('by-ear', () => view('ear'));
-    bind('to-mic', () => view('mic'));
-    bind('mic', toggleMicrophone);
+    bind('to-mic', () => view('practice'));
+    bind('mic', () => toggleMicrophone(next === 'denied'));
+    bind('retry', () => { view('practice'); void toggleMicrophone(); });
     bind('lower', () => {
       reference = reference === 'lower' ? 'medium' : 'lower';
       listened = false; lastResult = undefined;
@@ -82,7 +91,7 @@ export function startFirstNote(root, {level, exercise, onFinish}) {
     });
     bind('finish', () => {
       stopAudio();
-      onFinish(screen === 'ear' ? 'ear' : lastResult ?? 'silence');
+      onFinish(screen === 'ear' ? 'ear' : measuresPitch ? lastResult ?? 'silence' : 'recorded', take);
     });
     if (next === 'practice') updateMicrophone(micState);
     updateReferenceButtons();
@@ -128,7 +137,7 @@ export function startFirstNote(root, {level, exercise, onFinish}) {
       if (disposed || version !== epoch) return;
       playing = false;
       button.querySelector('span').textContent = 'Réessayer';
-      status.textContent = 'Le son est indisponible. Réessaie ou poursuis à l’oreille.';
+      status.textContent = 'Le son est indisponible. Réessaie pour écouter l’exemple.';
       setPose('idle');
       updateReferenceButtons();
     }
@@ -141,11 +150,21 @@ export function startFirstNote(root, {level, exercise, onFinish}) {
     const block = pick('.note-micro');
     if (!status || !mic) return;
     block.dataset.mic = mode;
-    status.innerHTML = mode === 'idle' ? icon('mic') + 'Micro actif' : mode === 'loading' ? 'Activation…' : icon('micOff') + 'Micro coupé';
-    mic.querySelector('span').textContent = mode === 'idle' ? 'Couper le micro' : mode === 'loading' ? 'Activation…' : 'Activer le micro';
-    mic.disabled = mode === 'loading';
-    setPose(mode);
-    if (mode === 'muted') signal('Écoute en pause', 'pause');
+    const entries = {
+      muted: ['Micro coupé', 'Enregistrer ma voix', 'mic'],
+      loading: ['Préparation du micro…', 'Activation…', 'mic'],
+      idle: ['Enregistrement en cours', 'Arrêter l’enregistrement', 'stop'],
+      stopping: ['Préparation de ta prise…', 'Enregistrement en cours de préparation', 'stop'],
+      ready: ['Enregistrement prêt à écouter', 'Enregistrer ma voix', 'mic']
+    };
+    const [label, action, glyph] = entries[mode];
+    status.textContent = label;
+    mic.innerHTML = icon(glyph) + '<span>' + action + '</span>';
+    mic.disabled = ['loading','stopping'].includes(mode);
+    mic.hidden = mode === 'ready';
+    mic.classList.toggle('danger', mode === 'idle');
+    if (pick('#lower')) pick('#lower').hidden = mode !== 'muted';
+    setPose(['stopping','ready'].includes(mode) ? 'idle' : mode);
   }
 
   function signal(label, glyph, kind = 'neutral', cents = null) {
@@ -186,29 +205,49 @@ export function startFirstNote(root, {level, exercise, onFinish}) {
     signal(outcome.label, outcome.icon, kind, cents);
   }
 
-  async function toggleMicrophone() {
+  async function toggleMicrophone(retry = false) {
     if (micState === 'idle') {
-      stopAudio();
-      updateMicrophone('muted');
+      clearInterval(clock);
+      updateMicrophone('stopping');
+      capture?.stop();
       return;
     }
-    if (micState === 'loading') return;
+    if (['loading','stopping'].includes(micState)) return;
     if (screen !== 'practice') view('practice');
     const version = ++epoch;
     samples = [];
     stableSince = undefined;
+    lastResult = undefined;
     updateMicrophone('loading');
     try {
-      await audio.listen(sample, () => {
-        if (disposed || version !== epoch) return;
-        micState = 'muted';
-        view('denied');
-      });
-      if (!disposed && version === epoch) updateMicrophone('idle');
-    } catch {
+      if (!window.MediaRecorder) throw new Error('Enregistreur indisponible');
+      const stream = await audio.listen(measuresPitch ? sample : null, () => {
+        if (!disposed && version === epoch) view('denied');
+      }, {retry});
+      if (disposed || version !== epoch || !stream) return;
+      capture = recordTake(stream);
+      updateMicrophone('idle');
+      startedAt = performance.now();
+      clock = setInterval(() => {
+        const seconds = Math.floor((performance.now() - startedAt) / 1000);
+        pick('.take-clock').textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+        if (seconds >= 60) void toggleMicrophone();
+      }, 200);
+      const result = await capture.result;
       if (disposed || version !== epoch) return;
-      micState = 'muted';
-      view('denied');
+      stopAudio();
+      if (!result) {
+        view('practice');
+        pick('.note-micro-status').textContent = 'La prise est vide. Enregistre quelques secondes, puis réessaie.';
+        return;
+      }
+      take = result;
+      disposeTake = showTake(pick('.take-player'), take);
+      updateMicrophone('ready');
+      pick('#take-actions').hidden = false;
+      pick('#finish').focus({preventScroll: true});
+    } catch {
+      if (!disposed && version === epoch) view('denied');
     }
   }
 
@@ -233,6 +272,7 @@ export function startFirstNote(root, {level, exercise, onFinish}) {
     disposed = true;
     stopAudio();
     audio.close();
+    disposeTake?.();
     document.removeEventListener('visibilitychange',pause);
   };
 }

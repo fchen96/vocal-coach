@@ -1,4 +1,5 @@
 import {pitchHz} from './pitch.js';
+import {Microphone} from './microphone.js';
 export class StudioAudio {
   generation = 0;
   async open() {
@@ -6,16 +7,19 @@ export class StudioAudio {
     await this.context.resume();
     return this.context;
   }
-  async listen(onPitch, onLost) {
+  async listen(onPitch, onLost, options) {
     this.stop();
     const generation = this.generation;
-    const context = await this.open();
+    const context = onPitch ? await this.open() : null;
     if (generation !== this.generation) return;
-    if (!navigator.mediaDevices?.getUserMedia) throw new Error('unavailable');
-    const stream = await navigator.mediaDevices.getUserMedia({audio: true});
-    if (generation !== this.generation) {stream.getTracks().forEach(track => track.stop()); return;}
-    this.stream = stream;
-    stream.getAudioTracks()[0].onended = onLost;
+    const microphone = new Microphone();
+    this.microphone = microphone;
+    const stream = await microphone.open(options);
+    if (generation !== this.generation) { microphone.close(); return; }
+    this.track = stream.getAudioTracks()[0];
+    this.track.addEventListener('ended', onLost);
+    this.onLost = onLost;
+    if (!context) return stream;
     this.source = context.createMediaStreamSource(stream);
     this.analyser = context.createAnalyser();
     this.analyser.fftSize = 4096;
@@ -25,6 +29,7 @@ export class StudioAudio {
       this.analyser.getFloatTimeDomainData(samples);
       onPitch(pitchHz(samples, context.sampleRate), performance.now());
     }, 70);
+    return stream;
   }
   async playNotes(frequencies, interval = 0.55) {
     this.stop();
@@ -52,8 +57,10 @@ export class StudioAudio {
   stop() {
     this.generation++;
     clearInterval(this.timer);
-    this.stream?.getTracks().forEach(track => {track.onended = null; track.stop();});
-    this.stream = null;
+    this.track?.removeEventListener('ended', this.onLost);
+    this.track = null;
+    this.microphone?.close();
+    this.microphone = null;
     this.source?.disconnect(); this.source = null;
     this.analyser?.disconnect(); this.analyser = null;
     this.notes?.forEach(gain => gain.disconnect());

@@ -41,8 +41,13 @@ function createReminder(profile) {
 
 export function showSettings(root, profile) {
   root.innerHTML = `
-    <div class="page-head"><h1 class="page-title">Mes réglages</h1></div>
+    <div class="page-head"><a class="quiet-link" href="#profil">‹ Profil</a><h1 class="page-title">Mes réglages</h1></div>
     <div class="settings-grid">
+      <section class="surface settings-card">
+        <h2>Mon profil</h2>
+        <label class="switch-row"><span>Prénom</span><input type="text" name="name" maxlength="32" autocomplete="given-name" placeholder="Facultatif"></label>
+        <label class="switch-row"><span>Lire les messages de la conversation</span><input type="checkbox" name="chatVoice" ${profile.chatVoice !== false ? 'checked' : ''} ${canSpeak ? '' : 'disabled'}></label>
+      </section>
       <section class="surface settings-card">
         <h2>Voix de Melody</h2>
         ${choices('rate','Débit de parole',speeds,profile.rate)}
@@ -66,6 +71,7 @@ export function showSettings(root, profile) {
     <p class="settings-message" id="settings-message" role="status"></p>`;
   const time = root.querySelector('[name="time"]');
   time.value = profile.time;
+  root.querySelector('[name="name"]').value = profile.name ?? '';
   root.querySelectorAll('input').forEach(input => {
     input.onchange = () => {
       if (!input.checkValidity()) return;
