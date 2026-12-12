@@ -5,11 +5,13 @@ export const stages = [
 ];
 
 export function mascot(index, pose = 'idle') {
-  return new URL('../assets/mascot/' + stages[index].folder + '/melodie_lvl' + (index + 1) + '_' + pose + '.webp', import.meta.url).href;
+  const filename = index === 0 ? `melody_lvl1_${pose}.svg` : `melodie_lvl${index + 1}_${pose}.webp`;
+  return new URL(`../assets/mascot/${stages[index].folder}/${filename}`, import.meta.url).href;
 }
 
 export function portrait(index) {
-  return new URL('../assets/icons/melodie_' + stages[index].icon + '.webp', import.meta.url).href;
+  const filename = index === 0 ? 'melody-lagon-avatar.svg' : `melodie_${stages[index].icon}.webp`;
+  return new URL(`../assets/icons/${filename}`, import.meta.url).href;
 }
 
 export function illustration(level, pose = 'idle') {

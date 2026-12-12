@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Copie de Vocal Coach — Mélodie IA</title>
+  <title>Copie de Vocal Coach — Melody IA</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -33,7 +33,7 @@
       border: 1px solid rgba(255, 255, 255, 0.1);
     }
 
-    /* Boutons tactiles 3D style Duolingo */
+    /* Boutons tactiles avec relief */
     .duo-btn {
       transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.15s ease, background-color 0.2s ease, opacity 0.2s ease;
     }
@@ -42,7 +42,7 @@
       border-bottom-width: 1px !important;
     }
 
-    /* ================= ANIMATIONS DE MÉLODIE (60 FPS) ================= */
+    /* ================= ANIMATIONS DE MELODY (60 FPS) ================= */
     @keyframes float-idle {
       0%, 100% { transform: translateY(0px) rotate(0deg); }
       50% { transform: translateY(-7px) rotate(1.4deg); }
@@ -293,7 +293,7 @@
 
     <!-- 3. Sélecteur rapide de niveau -->
     <div class="space-y-2 pt-3 border-t border-white/10">
-      <p class="text-xs font-bold text-zinc-200">3. Niveau de Mélodie</p>
+      <p class="text-xs font-bold text-zinc-200">3. Niveau de Melody</p>
       <div class="grid grid-cols-3 gap-2" role="group" aria-label="Sélecteur rapide de niveau">
         <button onclick="selectLevel(1)" id="sim-lvl-1" class="min-h-[44px] px-2 rounded-xl text-xs font-bold border border-white/10 bg-white/5 text-emerald-300 hover:bg-white/10 transition whitespace-nowrap">
           Niv. 1 Vert
@@ -356,7 +356,7 @@
             <span id="header-streak-pill" class="text-xs font-extrabold text-amber-300 whitespace-nowrap">5 j</span>
           </button>
 
-          <button onclick="openSideMenu('level')" aria-label="Niveau actuel de Mélodie"
+          <button onclick="openSideMenu('level')" aria-label="Niveau actuel de Melody"
                   class="min-h-[44px] px-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/15 backdrop-blur-md flex items-center justify-center transition active:scale-95">
             <span id="header-level-pill" class="text-xs font-extrabold text-pink-300 whitespace-nowrap">Niv. 2</span>
           </button>
@@ -364,7 +364,7 @@
       </header>
 
       <!-- =================================================================== -->
-      <!-- 2. ZONE CENTRALE : ACCORDEUR, MASCOTTE MÉLODIE & SOUS-TITRE COACH   -->
+      <!-- 2. ZONE CENTRALE : ACCORDEUR, MASCOTTE MELODY & SOUS-TITRE COACH   -->
       <!-- =================================================================== -->
       <section class="relative z-10 flex-1 px-5 flex flex-col items-center justify-between py-1.5 min-h-0">
 
@@ -407,11 +407,11 @@
           <span class="text-[11px] font-bold text-amber-200 truncate">Mode hors-ligne • Accordeur local actif</span>
         </div>
 
-        <!-- Scène Hero : Mascotte Mélodie SVG Unifiée sur 3 Niveaux -->
+        <!-- Scène Hero : Mascotte Melody SVG Unifiée sur 3 Niveaux -->
         <div onclick="handleMelodyTap()"
              onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();handleMelodyTap();}"
              role="button" tabindex="0"
-             aria-label="Interagir avec la mascotte Mélodie"
+             aria-label="Interagir avec la mascotte Melody"
              class="relative w-[228px] h-[228px] sm:w-[240px] sm:h-[240px] flex items-center justify-center cursor-pointer my-auto shrink-0 rounded-full">
 
           <!-- Ondes d'aura réactives (Écoute active / Coach parle) -->
@@ -420,9 +420,9 @@
             <div id="aura-ring-2" class="aura-ripple-2 absolute inset-0 rounded-full border-2 border-purple-400/25"></div>
           </div>
 
-          <!-- Personnage Mélodie Animé -->
+          <!-- Personnage Melody Animé -->
           <div id="melody-character" class="relative z-10 w-[224px] h-[224px] sm:w-[236px] sm:h-[236px] anim-listening">
-            <svg viewBox="0 0 240 240" class="w-full h-full overflow-visible drop-shadow-[0_14px_24px_rgba(0,0,0,0.5)]" role="img" aria-label="Illustration animée de Mélodie la sirène coach vocal">
+            <svg viewBox="0 0 240 240" class="w-full h-full overflow-visible drop-shadow-[0_14px_24px_rgba(0,0,0,0.5)]" role="img" aria-label="Illustration animée de Melody la sirène coach vocal">
               <defs>
                 <!-- Dégradé Peau Chibi Unifié -->
                 <radialGradient id="skinGrad" cx="38%" cy="30%" r="68%">
@@ -855,14 +855,14 @@
             </div>
           </div>
 
-          <!-- 2. NIVEAU DE MÉLODIE -->
+          <!-- 2. NIVEAU DE MELODY -->
           <div class="rounded-2xl bg-white/[0.04] border border-white/10 overflow-hidden">
             <button onclick="toggleAccordion('acc-level')" aria-expanded="false"
                     class="w-full min-h-[50px] px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-white/[0.04] transition">
               <div class="flex items-center gap-2.5 min-w-0">
                 <span class="text-base shrink-0 leading-none" aria-hidden="true">🧜‍♀️</span>
                 <div class="min-w-0">
-                  <span class="block text-xs font-extrabold text-white truncate">Niveau de Mélodie</span>
+                  <span class="block text-xs font-extrabold text-white truncate">Niveau de Melody</span>
                   <span id="level-badge-label" class="block text-[10.5px] font-bold text-pink-400 truncate mt-0.5">Niveau 2 • Violet Récif</span>
                 </div>
               </div>
@@ -1387,7 +1387,7 @@
           mouthSerene.classList.remove('hidden');
           armsMuted.classList.remove('hidden');
           zzz.classList.remove('hidden');
-          caption.innerHTML = "<span class='text-zinc-300'>Chut... Micro coupé. Touche Mélodie pour la réveiller !</span>";
+          caption.innerHTML = "<span class='text-zinc-300'>Chut... Micro coupé. Touche Melody pour la réveiller !</span>";
           bottomMicBtn.className = "duo-btn w-full h-[54px] px-2.5 rounded-2xl bg-rose-500 border-b-4 border-rose-700 text-white text-[11.5px] font-extrabold flex items-center justify-center gap-1.5 shadow-lg";
           bottomMicLabel.textContent = "Activer le micro";
           bottomMicDot.className = "w-2 h-2 rounded-full bg-white shrink-0";
@@ -1405,7 +1405,7 @@
           arms2.classList.toggle('hidden', state.level !== 2);
           arms3.classList.toggle('hidden', state.level !== 3);
           loader.classList.remove('hidden');
-          caption.innerHTML = "<span class='text-sky-300 font-bold'>Connexion au studio...</span> Mélodie accorde son diapason.";
+          caption.innerHTML = "<span class='text-sky-300 font-bold'>Connexion au studio...</span> Melody accorde son diapason.";
           bottomMicBtn.disabled = true;
           bottomActionBtn.disabled = true;
           bottomMicBtn.setAttribute('aria-busy', 'true');
@@ -1719,7 +1719,7 @@
       if ('speechSynthesis' in window) {
         try {
           window.speechSynthesis.cancel();
-          const utter = new SpeechSynthesisUtterance("Bonjour ! Je suis Mélodie, ton coach vocal. Chante un beau Sol tenu !");
+          const utter = new SpeechSynthesisUtterance("Bonjour ! Je suis Melody, ton coach vocal. Chante un beau Sol tenu !");
           utter.lang = 'fr-FR';
           const pitchVal = parseInt(document.getElementById('coach-pitch-slider').value, 10);
           const speedVal = parseInt(document.getElementById('coach-speed-slider').value, 10);
