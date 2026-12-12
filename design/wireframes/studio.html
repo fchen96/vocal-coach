@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>MÉLODIE — Coach Vocal IA (17 Écrans & Brand System)</title>
+  <title>MELODY — Coach Vocal IA (17 Écrans & Brand System)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -378,7 +378,7 @@
 <body>
 
   <!-- ======================================================================= -->
-  <!-- 1. TOP NAVIGATION BAR (MÉLODIE BRAND + 3 VIEW MODES)                    -->
+  <!-- 1. TOP NAVIGATION BAR (MELODY BRAND + 3 VIEW MODES)                    -->
   <!-- ======================================================================= -->
   <header class="sticky top-0 z-50 bg-[#0B0E14]/95 backdrop-blur-md border-b border-[#263042] px-4 py-3 md:px-8">
     <div class="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-3">
@@ -392,7 +392,7 @@
           </div>
           <div>
             <div class="flex items-center gap-2">
-              <span class="font-display text-base md:text-lg font-extrabold tracking-tight text-[#F8FAFC]">MÉLODIE</span>
+              <span class="font-display text-base md:text-lg font-extrabold tracking-tight text-[#F8FAFC]">MELODY</span>
               <span class="px-2 py-0.5 rounded-full bg-[#10B981]/15 border border-[#10B981]/40 text-[10px] font-bold text-[#10B981] uppercase tracking-wider">
                 Émeraude Studio
               </span>
@@ -689,7 +689,7 @@
       `;
     }
 
-    function renderMelodieEmblem(size = 'md', stateKey = 'idle') {
+    function renderMelodyEmblem(size = 'md', stateKey = 'idle') {
       const theme = levelThemes[appState.level];
       const dim = size === 'lg' ? 'w-24 h-24' : size === 'sm' ? 'w-12 h-12' : 'w-16 h-16';
       const iconDim = size === 'lg' ? 'w-11 h-11' : size === 'sm' ? 'w-6 h-6' : 'w-8 h-8';
@@ -717,9 +717,9 @@
       return `
         <div class="px-5 pb-3 flex items-center gap-3 shrink-0 z-20">
           <div ${interactive && speechText ? `onclick="speakFrench('${speechText.replace(/'/g, "\\'")}')"` : ''}
-               title="Cliquer pour écouter Mélodie"
+               title="Cliquer pour écouter Melody"
                class="cursor-pointer">
-            ${renderMelodieEmblem('sm', 'idle')}
+            ${renderMelodyEmblem('sm', 'idle')}
           </div>
           <div class="flex-1 bg-[#151A24] border border-[#263042] rounded-2xl px-3.5 py-2.5 text-[13px] font-semibold leading-snug text-[#F8FAFC] shadow-md">
             ${bubbleHtml}
@@ -737,7 +737,7 @@
         cat: 'entry',
         uxGoal: "Ancrer l'identité visuelle Émeraude Studio (#10B981) dès l'ouverture pendant le préchargement des ressources audio.",
         decisions: [
-          "Fond plein écran Émeraude Vocal (#10B981) haute visibilité avec emblème MÉLODIE flottant.",
+          "Fond plein écran Émeraude Vocal (#10B981) haute visibilité avec emblème MELODY flottant.",
           "Simulation interactive du délai de chargement de 1,5s vers l'écran d'accueil."
         ],
         render: (interactive) => `
@@ -750,7 +750,7 @@
                 </svg>
               </div>
               <div>
-                <h1 class="font-display text-3xl font-extrabold tracking-tight text-[#06281E]">MÉLODIE</h1>
+                <h1 class="font-display text-3xl font-extrabold tracking-tight text-[#06281E]">MELODY</h1>
                 <p class="text-sm font-bold text-[#06281E]/80 mt-1">Ton coach vocal intelligent</p>
               </div>
               ${interactive ? `
@@ -777,9 +777,9 @@
         render: (interactive) => `
           ${renderStatusBar()}
           <div class="flex-1 flex flex-col items-center justify-center px-6 text-center gap-5">
-            ${renderMelodieEmblem('lg', 'idle')}
+            ${renderMelodyEmblem('lg', 'idle')}
             <div>
-              <h1 class="font-display text-3xl font-extrabold text-[#F8FAFC]">Mélodie</h1>
+              <h1 class="font-display text-3xl font-extrabold text-[#F8FAFC]">Melody</h1>
               <p class="text-sm text-[#94A3B8] font-medium mt-1.5">Ton coach de chant, gratuit.</p>
             </div>
           </div>
@@ -840,9 +840,9 @@
         code: '2 • Mot du coach',
         tag: "Écran d'entrée",
         cat: 'entry',
-        uxGoal: "Créer un premier contact chaleureux et rassurant avec Mélodie avant le questionnaire.",
+        uxGoal: "Créer un premier contact chaleureux et rassurant avec Melody avant le questionnaire.",
         decisions: [
-          "Bulle de dialogue centrée au-dessus de l'emblème Mélodie + synthèse vocale française optionnelle au clic.",
+          "Bulle de dialogue centrée au-dessus de l'emblème Melody + synthèse vocale française optionnelle au clic.",
           "Action unique en bas pour maintenir un flux linéaire sans friction."
         ],
         render: (interactive) => `
@@ -853,9 +853,9 @@
               « Salut, je suis ton coach vocal ! »
             </div>
             <div ${interactive ? `onclick="speakFrench('Salut, je suis ton coach vocal !')"` : ''} class="cursor-pointer">
-              ${renderMelodieEmblem('lg', 'speaking')}
+              ${renderMelodyEmblem('lg', 'speaking')}
             </div>
-            ${interactive ? `<span class="text-[11px] text-[#94A3B8]">Touche l'emblème pour écouter Mélodie</span>` : ''}
+            ${interactive ? `<span class="text-[11px] text-[#94A3B8]">Touche l'emblème pour écouter Melody</span>` : ''}
           </div>
           <div class="px-5 pb-6">
             <button class="duo-btn btn-cta-emerald" ${interactive ? `onclick="goToScreen('3')"` : ''}>
@@ -881,7 +881,7 @@
             <div class="bg-[#151A24] border border-[#263042] rounded-2xl px-5 py-4 text-center text-[14.5px] font-semibold leading-relaxed text-[#F8FAFC] shadow-lg">
               Réponds à <span class="text-[#F59E0B] font-extrabold">3 petites questions</span> avant de commencer ta première séance !
             </div>
-            ${renderMelodieEmblem('lg', 'idle')}
+            ${renderMelodyEmblem('lg', 'idle')}
           </div>
           <div class="px-5 pb-6">
             <button class="duo-btn btn-cta-emerald" ${interactive ? `onclick="goToScreen('4')"` : ''}>
@@ -939,7 +939,7 @@
         code: '5 • Q2 : Niveau',
         tag: 'Questions (2/3)',
         cat: 'question',
-        uxGoal: "Calibrer le niveau de difficulté (1, 2 ou 3) et synchroniser automatiquement le thème dynamique de Mélodie.",
+        uxGoal: "Calibrer le niveau de difficulté (1, 2 ou 3) et synchroniser automatiquement le thème dynamique de Melody.",
         decisions: [
           "Barres de signal graduées (1 à 3 barres) colorées selon les tokens de niveau (#26C49A, #EC4899, #F59E0B).",
           "Choisir une carte met à jour en temps réel le thème et les badges d'assets de toute l'application."
@@ -1454,7 +1454,7 @@
             `;
           } else if (sState === 'speaking') {
             centerContent = `
-              <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-sky-300">Mélodie parle</span>
+              <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-sky-300">Melody parle</span>
               <div class="wave-bars active" style="height:26px;">
                 <span></span><span></span><span></span><span></span><span></span>
               </div>
@@ -1487,7 +1487,7 @@
               <div class="spin-loader w-9 h-9 rounded-full border-[3px] border-white/15 border-t-[#10B981]"></div>
               <span class="text-[11px] font-bold text-[#F8FAFC]">Accordage...</span>
             `;
-            captionHtml = "<span class='text-[#10B981] font-bold'>Calibration audio en cours...</span> Préparation de Mélodie.";
+            captionHtml = "<span class='text-[#10B981] font-bold'>Calibration audio en cours...</span> Préparation de Melody.";
           } else if (sState === 'denied') {
             centerContent = `
               <div class="w-10 h-10 rounded-2xl bg-[#F43F5E] text-white flex items-center justify-center shadow-[0_0_18px_rgba(244,63,94,0.5)]">
@@ -1564,7 +1564,7 @@
                   </div>
                 </div>
 
-                <!-- Level Title + Floating MÉLODIE Medallion Placeholder -->
+                <!-- Level Title + Floating MELODY Medallion Placeholder -->
                 <div class="flex flex-col items-center my-auto">
                   <span class="font-display text-xs font-extrabold tracking-[0.18em] uppercase mb-2" style="color:${theme.pillColor}">
                     ${theme.stageTitle}
@@ -1627,7 +1627,7 @@
         <aside id="studio-drawer" class="side-drawer absolute inset-y-0 left-0 z-40 w-[88%] max-w-[342px] bg-[#0B0E14]/98 border-r border-[#263042] flex flex-col shadow-2xl">
           <div class="pt-11 pb-3 px-4 flex items-center justify-between gap-2 border-b border-[#263042] shrink-0">
             <div class="min-w-0">
-              <div class="font-display text-base font-extrabold text-[#F8FAFC]">MÉLODIE</div>
+              <div class="font-display text-base font-extrabold text-[#F8FAFC]">MELODY</div>
               <div class="text-[10.5px] text-[#94A3B8] truncate">Scores, niveaux, objectifs & recette</div>
             </div>
             <button onclick="closeStudioDrawer()" aria-label="Fermer le menu"
@@ -1667,10 +1667,10 @@
               </div>
             </div>
 
-            <!-- 2. Niveau de Mélodie -->
+            <!-- 2. Niveau de Melody -->
             <div class="rounded-2xl bg-[#151A24] border border-[#263042] overflow-hidden">
               <button onclick="toggleStudioAcc('acc-level')" class="w-full min-h-[46px] px-3.5 py-2 flex items-center justify-between text-left cursor-pointer">
-                <span class="text-xs font-extrabold text-[#F8FAFC]">🧜‍♀️ Niveau de Mélodie</span>
+                <span class="text-xs font-extrabold text-[#F8FAFC]">🧜‍♀️ Niveau de Melody</span>
                 <span id="chev-acc-level" class="text-xs text-[#94A3B8] transition-transform">▼</span>
               </button>
               <div id="acc-level" class="accordion-content">
@@ -1911,7 +1911,7 @@
 
     function openLoginFeedback(provider) {
       document.getElementById('modal-title').textContent = `Connexion ${provider} réussie`;
-      document.getElementById('modal-body').textContent = `Ton compte ${provider} est lié. Mélodie a restauré ton parcours vocal et tes objectifs.`;
+      document.getElementById('modal-body').textContent = `Ton compte ${provider} est lié. Melody a restauré ton parcours vocal et tes objectifs.`;
       document.getElementById('feedback-modal').classList.remove('hidden');
     }
 
@@ -2042,7 +2042,7 @@
       closeStudioDrawer();
       appState.studioState = 'speaking';
       renderPrototype();
-      speakFrench(`Bonjour ! Je suis Mélodie, avec ma voix ${appState.coachVoice}. Prêt à chanter ?`);
+      speakFrench(`Bonjour ! Je suis Melody, avec ma voix ${appState.coachVoice}. Prêt à chanter ?`);
     }
 
     function speakFrench(text) {
@@ -2170,7 +2170,7 @@
       const preBranch = [
         { id: '0', title: '0 • Splash', sub: 'Émeraude Studio #10B981 (1.5s)', cls: 'flow-entry' },
         { id: '1', title: '1 • Accueil', sub: "C'est parti (sans compte) + Connexion 1b", cls: 'flow-entry' },
-        { id: '2', title: '2 • Mot du coach', sub: 'Présentation chaleureuse de Mélodie', cls: 'flow-entry' },
+        { id: '2', title: '2 • Mot du coach', sub: 'Présentation chaleureuse de Melody', cls: 'flow-entry' },
         { id: '3', title: '3 • Annonce', sub: '3 petites questions avant ta séance', cls: 'flow-entry' },
         { id: '4', title: '4 • Q1 : Objectif', sub: 'Tenir une note / Morceau / Par cœur', cls: 'flow-question' },
         { id: '5', title: '5 • Q2 : Niveau', sub: 'Débutante (1) / Intermédiaire (2) / Diva (3)', cls: 'flow-question' },

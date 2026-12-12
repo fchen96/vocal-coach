@@ -25,7 +25,7 @@ Servir ce dossier avec `python3 -m http.server 8000`, puis ouvrir `http://localh
 | 2 · Pop Star | 1216 | 1217 | 1218 | 1219 | 1220 | 1221 | 1275 |
 | 3 · Diva Ocean | 1222 | 1223 | 1224 | 1225 | 1226 | 1227 | 1276 |
 
-Chaque numéro correspond à un fichier IMG fourni. Le numéro 1231 correspond au portrait de groupe. Les poses suivent la convention `melodie_lvl{niveau}_{état}`. Les originaux des poses Lagon Bubble sont en JPEG, ceux des autres poses en PNG. Remplacer l’export WebP au même chemin pour actualiser une pose.
+Chaque numéro correspond à un fichier IMG fourni. Le numéro 1231 correspond au portrait de groupe. Les six poses Lagon Bubble utilisent les SVG transparents `melody_lvl1_{état}.svg`. Le portrait du logotype et du parcours utilise `assets/icons/melody-lagon-avatar.svg`. Les poses Pop Star et Diva Ocean utilisent les WebP historiques. Les originaux sont conservés dans `design/originals/`.
 
 ## Parcours pédagogique
 
