@@ -13,6 +13,7 @@ const reactions = {
 export function animateMascot(art, level) {
   const panel = art.querySelector('.art-frames');
   const current = panel.querySelector('img');
+  const model = panel.querySelector('lagon-mascot');
   const frames = new Map([[current.dataset.frame, {image: current, ready: current.decode().catch(() => {})}]]);
   let active = current, request = 0, desired = current.dataset.frame, motion;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -34,13 +35,15 @@ export function animateMascot(art, level) {
     desired = pose;
     const version = ++request;
     const frame = frames.get(pose);
+    model?.setAttribute('pose', pose);
+    if (art.hasAttribute('data-lagon-ready')) art.dataset.pose = pose;
     if (await frame.ready === false || version !== request || !art.isConnected || active === frame.image) return;
     active.removeAttribute('data-visible');
     frame.image.setAttribute('data-visible', '');
     active = frame.image;
     art.dataset.pose = pose;
     motion?.cancel();
-    if (reduced.matches || !panel.animate) return;
+    if (reduced.matches || art.hasAttribute('data-lagon-ready') || !panel.animate) return;
     const {lift, tilt, scale} = reactions[pose];
     motion = panel.animate([
       {transform: 'none'},
