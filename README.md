@@ -27,12 +27,21 @@ Servir ce dossier avec `python3 -m http.server 8000`, puis ouvrir `http://localh
 
 Chaque numéro correspond à un fichier IMG fourni. Le numéro 1231 correspond au portrait de groupe. Les poses suivent la convention `melodie_lvl{niveau}_{état}`. Les originaux des poses Lagon Bubble sont en JPEG, ceux des autres poses en PNG. Remplacer l’export WebP au même chemin pour actualiser une pose.
 
+## Conception
+
+- [Charte graphique Melody V3](design/charte/Melody-Charte-graphique-V3.pdf)
+- [Wireframe interactif](design/wireframes/studio.html)
+- [User flow Melody](design/Melody-User-Flow.pdf)
+- [Conditions de test](design/README.md)
+
 ## Parcours pédagogique
 
 Les sept réponses sont autoévaluées. Les scores de 0 à 7, de 8 à 14 et de 15 à 21 orientent respectivement vers Lagon Bubble, Pop Star et Diva Ocean. La première leçon du niveau recommandé est immédiatement disponible. Le Studio ouvre la prochaine leçon. Mon parcours affiche une carte par thème. Une leçon terminée rapporte 10 points à la première fin. Une leçon passée reste accessible sur sa carte. Les leçons guidées sont cochées après la pratique. Les exercices de justesse utilisent le micro à la demande et analysent son signal sur l’appareil.
 
-Dans le Studio, Lagon Bubble charge ses six animations depuis `assets/mascot/lvl1_beginner/lagon-bubble.glb`. Les WebP apparaissent pendant le chargement et servent de repli si le rendu 3D est indisponible. Les trois niveaux respectent la préférence de réduction des animations. Le moteur embarqué utilise Three.js 0.187.0 et meshoptimizer 1.3.0 sous licence MIT.
+Dans le Studio, les six poses du niveau actif sont préparées avant chaque transition. Le composant de mascotte combine fondu, mouvement continu et réaction ponctuelle, avec une variante immobile lorsque la réduction des animations est activée.
 
 ## Première note
 
-L’accueil permet d’essayer une note avant de passer le diagnostic. La session sépare la lecture du modèle sonore et l’ouverture du micro, propose une référence plus grave et prend aussi en charge une pratique à l’oreille. Le bilan s’appuie sur la mesure locale de hauteur ou indique que l’essai a été réalisé sans mesure. Les essais courts sont distincts des leçons de la carte. La charte claire est appliquée dans `src/styles/lagoon.css`.
+Le Studio ouvre la conversation ou un premier essai. Le diagnostic reste accessible depuis le Parcours et les Réglages. Le navigateur demande l’accès au micro au premier usage si nécessaire, puis l’application réutilise la piste déjà autorisée entre les prises et la dictée. En cas d’incident, la conversation propose le clavier et l’exercice propose une pratique à l’oreille. Le Profil suit la série et les engagements en jours ou en séances.
+
+Lagon Bubble utilise le GLB animé dans le Studio et les grands visuels. Les illustrations WebP d’origine servent de repli pendant le chargement ou si WebGL est indisponible. Le portrait reste utilisé dans les messages.

@@ -41,21 +41,26 @@ function createReminder(profile) {
 
 export function showSettings(root, profile) {
   root.innerHTML = `
-    <div class="page-head"><h1 class="page-title">Mes réglages</h1></div>
-    <div class="settings-grid">
+    <div class="page-head"><a class="quiet-link" href="#profil">‹ Profil</a><h1 class="page-title">Mes réglages</h1></div>
+    <form id="preferences"><div class="settings-grid">
+      <section class="surface settings-card">
+        <h2>Mon profil</h2>
+        <label class="switch-row"><span>Prénom</span><input type="text" name="name" maxlength="32" autocomplete="given-name" placeholder="Facultatif"></label>
+        <label class="switch-row"><span>Lire les messages de la conversation</span><input type="checkbox" name="chatVoice" ${profile.chatVoice !== false ? 'checked' : ''} ${canSpeak ? '' : 'disabled'}></label>
+      </section>
       <section class="surface settings-card">
         <h2>Voix de Melody</h2>
         ${choices('rate','Débit de parole',speeds,profile.rate)}
         ${choices('tone','Ton de la voix',tones,profile.tone)}
         <label class="switch-row"><span>Lire les consignes des exercices guidés</span><input type="checkbox" name="read" ${profile.read ? 'checked' : ''} ${canSpeak ? '' : 'disabled'}></label>
-        ${canSpeak ? '<button class="button secondary" id="preview">♪ Écouter un aperçu</button>' : '<p>La voix de synthèse est indisponible sur cet appareil.</p>'}
+        ${canSpeak ? '<button class="button secondary" id="preview" type="button">♪ Écouter un aperçu</button>' : '<p>La voix de synthèse est indisponible sur cet appareil.</p>'}
       </section>
       <section class="surface settings-card">
         <h2>Mon rythme</h2>
         ${choices('tempo','Tempo des battements', Object.fromEntries(Object.entries(speeds).map(([key,label]) => [key,label + ' · ' + practiceBeats[key]])),profile.tempo)}
         ${choices('rhythm','Séances par semaine',schedule,profile.rhythm)}
         <label class="switch-row"><span>Heure de pratique</span><input type="time" name="time" required></label>
-        <button class="button secondary" id="calendar">Ajouter au calendrier</button>
+        <button class="button secondary" id="calendar" type="button">Ajouter au calendrier</button>
         <p class="settings-message" id="calendar-message" role="status"></p>
       </section>
       <section class="surface settings-card level-setting">
@@ -63,16 +68,26 @@ export function showSettings(root, profile) {
         <a href="#diagnostic" class="button secondary">${profile.level === null ? 'Faire le diagnostic' : 'Refaire le diagnostic'}</a>
       </section>
     </div>
-    <p class="settings-message" id="settings-message" role="status"></p>`;
+    <div class="hero-actions"><button type="submit" class="button primary">Enregistrer les réglages</button></div>
+    <p class="settings-message" id="settings-message" role="status"></p></form>`;
   const time = root.querySelector('[name="time"]');
   time.value = profile.time;
-  root.querySelectorAll('input').forEach(input => {
-    input.onchange = () => {
-      if (!input.checkValidity()) return;
-      profile[input.name] = input.type === 'checkbox' ? input.checked : input.name === 'rhythm' ? Number(input.value) : input.value;
-      root.querySelector('#settings-message').textContent = saveProfile(profile) ? 'Préférences enregistrées.' : 'Préférences appliquées pour cette visite.';
+  root.querySelector('[name="name"]').value = profile.name ?? '';
+  const form = root.querySelector('#preferences');
+  function values() {
+    const data = Object.fromEntries(new FormData(form));
+    return {
+      ...profile, ...data, name: data.name.trim(), rhythm: Number(data.rhythm),
+      chatVoice: canSpeak ? Boolean(data.chatVoice) : profile.chatVoice,
+      read: canSpeak ? Boolean(data.read) : profile.read
     };
-  });
+  }
+  form.onsubmit = event => {
+    event.preventDefault();
+    Object.assign(profile, values());
+    root.querySelector('#settings-message').textContent = saveProfile(profile)
+      ? 'Réglages enregistrés.' : 'Réglages appliqués pour cette visite.';
+  };
   const preview = root.querySelector('#preview');
   if (preview) {
     let playing = false;
@@ -80,7 +95,7 @@ export function showSettings(root, profile) {
       if (playing) { stopVoice(); preview.textContent = '♪ Écouter un aperçu'; playing = false; return; }
       playing = true;
       preview.textContent = 'Arrêter l’aperçu';
-      speak('Salut, je suis Melody. Relâche les épaules et respire tranquillement.', profile, () => {
+      speak('Salut, je suis Melody. Relâche les épaules et respire tranquillement.', values(), () => {
         playing = false;
         preview.textContent = '♪ Écouter un aperçu';
       });
@@ -88,7 +103,7 @@ export function showSettings(root, profile) {
   }
   root.querySelector('#calendar').onclick = () => {
     if (!time.reportValidity()) return;
-    createReminder(profile);
+    createReminder(values());
     root.querySelector('#calendar-message').textContent = 'Ouvre le fichier pour importer le rappel dans ton calendrier.';
   };
   return stopVoice;

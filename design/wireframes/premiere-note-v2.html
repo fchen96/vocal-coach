@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F8FAF5">
+  <title>Melody · Wireframe de la première séance</title>
+  <link rel="icon" href="./assets/melody-lagon-avatar.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
+  <link rel="stylesheet" href="./studio-wireframe.css">
+  <script defer src="./studio-wireframe.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="wordmark" href="#accueil" data-screen="accueil">
+        <img src="./assets/melody-lagon-avatar.svg" width="36" height="36" alt="">
+        <span>Melody</span>
+      </a>
+      <a class="sheet-link" href="../charte/Melody-Charte-graphique-V2.pdf">Charte graphique <span aria-hidden="true">↗</span></a>
+      <button class="reset-button" type="button" id="reset">Recommencer</button>
+    </div>
+  </header>
+
+  <main class="review">
+    <div class="review-heading">
+      <p class="kicker">Prototype interactif</p>
+      <h1>Première séance</h1>
+      <p>Explore le parcours sur mobile et simule les retours du coach.</p>
+    </div>
+    <div class="review-grid">
+      <aside class="inspector" aria-label="Contrôles du prototype">
+        <details class="inspector-content" open>
+          <summary>Écrans et simulations</summary>
+          <nav class="step-navigation" aria-label="Écrans du prototype">
+            <ol>
+              <li><a href="#accueil" data-screen="accueil">Accueil</a></li>
+              <li><a href="#ecouter" data-screen="ecouter">Écouter</a></li>
+              <li><a href="#micro" data-screen="micro">Accès au micro</a></li>
+              <li><a href="#fredonner" data-screen="fredonner">Fredonner</a></li>
+              <li><a href="#bilan" data-screen="bilan">Bilan</a></li>
+            </ol>
+            <div class="side-links">
+              <a href="#objectif" data-screen="objectif">Objectif</a>
+              <a href="#parcours" data-screen="parcours">Parcours</a>
+              <a href="#reglages" data-screen="reglages">Réglages</a>
+            </div>
+          </nav>
+          <div class="simulation">
+            <label for="scenario">Retour à simuler</label>
+            <select id="scenario">
+              <option value="low">Un peu plus haut</option>
+              <option value="high">Un peu plus bas</option>
+              <option value="matched">Dans la cible</option>
+              <option value="silence">Signal insuffisant</option>
+              <option value="denied">Micro refusé</option>
+              <option value="no-mic">Pratique à l’oreille</option>
+            </select>
+            <button type="button" class="button secondary small" id="show-scenario">Afficher cet état</button>
+          </div>
+        </details>
+      </aside>
+
+      <section class="device" id="device" aria-label="Aperçu de Melody">
+        <div id="screen"></div>
+        <noscript>Active JavaScript pour parcourir le prototype.</noscript>
+      </section>
+
+      <aside class="review-note" aria-labelledby="note-heading">
+        <p class="kicker">Décision UX</p>
+        <h2 id="note-heading"></h2>
+        <p id="note-body"></p>
+        <div class="note-divider"></div>
+        <p class="demo-info"><strong>Conditions de test</strong> Le son de référence se joue au clic. Les retours de justesse, l’autorisation micro et la personnalisation sont simulés.</p>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>

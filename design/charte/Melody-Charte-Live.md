@@ -13,4 +13,4 @@
 | Lecture de Melody | Statut « Melody joue l’exemple ». La bascule reste à la même place et le choix précédent est mémorisé. |
 | Avertissement | Libellé clair avec icône et solution. Le rouge signale un incident, le vert l’action ou l’écoute. |
 
-Les dimensions s’adaptent à l’écran. Dans les maquettes, la commande mesure 66 px et le cadre de la mascotte réserve 128 px au visuel. Sur un même écran, ces dimensions restent stables. La palette Lagon lumineux du [PDF V2](Melody-Charte-graphique-V2.pdf) reste la référence. [Maquettes interactives](../live/index.html)
+Les dimensions s’adaptent à l’écran. Dans les maquettes, la commande mesure 66 px et le cadre de la mascotte réserve 128 px au visuel. Sur un même écran, ces dimensions restent stables. La palette Lagon lumineux du [PDF V3](Melody-Charte-graphique-V3.pdf) reste la référence. [Maquettes interactives](../live/index.html)

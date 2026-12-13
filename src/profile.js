@@ -7,6 +7,10 @@ export function loadProfile() {
   return {
     ...saved,
     level: [0,1,2].includes(saved?.level) ? saved.level : null,
+    visits: Array.isArray(saved?.visits) ? saved.visits : [],
+    sessions: Array.isArray(saved?.sessions) ? saved.sessions : [],
+    commitment: saved?.commitment ?? null,
+    goalWins: saved?.goalWins ?? 0,
     progress: saved?.progress ?? [[],[],[]],
     skipped: saved?.skipped ?? [[],[],[]],
     rate: saved?.rate ?? (saved?.voice === 'naturel' ? 'naturel' : 'lent'),
