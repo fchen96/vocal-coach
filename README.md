@@ -42,6 +42,6 @@ Dans le Studio, les six poses du niveau actif sont préparées avant chaque tran
 
 ## Première note
 
-Le Studio ouvre la conversation ou un premier essai. Le diagnostic reste accessible depuis le Parcours et les Réglages. Le navigateur demande l’accès au micro au premier usage si nécessaire, puis l’application réutilise la piste déjà autorisée entre les prises et la dictée. En cas d’incident, la conversation propose le clavier et l’exercice propose une pratique à l’oreille. Le Profil suit la série et les engagements en jours ou en séances.
+Le Live utilise une dictée locale lorsqu’un moteur compatible et son pack français sont déjà disponibles. Melody propose des exercices à partir de règles intégrées. Le champ texte sert de repli quand la dictée locale est indisponible. Dans une leçon de justesse, Melody joue l’exemple, puis mesure la hauteur sur l’appareil avec un micro activable et désactivable. Les motifs peuvent être pratiqués à l’oreille. Le flux micro est libéré à la fin de la session, à la sortie de l’écran ou lorsque l’application passe en arrière-plan. Le diagnostic reste accessible depuis le Parcours et les Réglages, et le Profil suit la série et les engagements.
 
 Lagon Bubble utilise le GLB animé dans le Studio et les grands visuels. Les illustrations WebP d’origine servent de repli pendant le chargement ou si WebGL est indisponible. Le portrait reste utilisé dans les messages.

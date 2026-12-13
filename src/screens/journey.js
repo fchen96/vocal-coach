@@ -1,11 +1,11 @@
 import { illustration, stages } from '../assets.js';
-import { lessonsByLevel, programmesByLevel } from '../content/lessons.js';
-import { earnedPoints, groupFor, nextLesson } from '../progress.js';
+import { programmesByLevel } from '../content/lessons.js';
+import { groupFor, nextLesson } from '../progress.js';
 import { icon } from '../icons.js';
 
 const states = {
   done: ['Terminée · À rejouer', 'check'],
-  current: ['Disponible', 'note'],
+  current: ['À reprendre', 'note'],
   skipped: ['À reprendre', 'replay'],
   locked: ['À débloquer', 'lock']
 };
@@ -23,8 +23,7 @@ export function showJourney(root, profile, {level, selectedMap, onSelect}) {
   const count = group.lessons.length;
   const passed = group.lessons.filter(lesson => done.includes(lesson.index)).length;
   root.innerHTML = `<section class="journey theme-${stage.theme}">
-    <header class="v3-intro journey-intro"><div><p class="eyebrow">${stage.name}</p><h1>Mon parcours</h1><p>${stage.focus}.</p></div>
-      <div class="journey-score"><span><strong>${done.length} / ${lessonsByLevel[level].length}</strong> Leçons</span><span><strong>${earnedPoints(profile)}</strong> Points</span></div></header>
+    <header class="v3-intro journey-intro"><div><p class="eyebrow">${stage.name}</p><h1>Mon parcours</h1><p>${stage.focus}.</p></div></header>
     <div class="journey-layout">
       <section class="surface map-surface" aria-labelledby="map-title">
         <header class="map-head">
@@ -32,7 +31,8 @@ export function showJourney(root, profile, {level, selectedMap, onSelect}) {
           <div><p>Carte ${map + 1} sur ${groups.length}</p><h2 id="map-title">${group.title}</h2></div>
           <button type="button" class="map-arrow" id="next-map" aria-label="Carte suivante" ${map === latest ? 'disabled' : ''}>${icon('next')}</button>
         </header>
-        <div class="map-meter"><progress value="${passed}" max="${count}" aria-label="Leçons terminées sur cette carte"></progress><span>${passed} / ${count}</span></div>
+        <div class="map-meter"><progress value="${passed}" max="${count}" aria-label="Leçons terminées sur cette carte"></progress><span>${passed} / ${count} leçons</span></div>
+        ${next && group.lessons.includes(next) ? `<a class="button primary journey-resume" href="#lecon/${next.index}">Reprendre · ${next.title}</a>` : ''}
         <ol class="journey-list">${group.lessons.map(lesson => {
           const state = done.includes(lesson.index) ? 'done' : lesson.index === next?.index ? 'current' : skipped.includes(lesson.index) ? 'skipped' : 'locked';
           const [label, glyph] = states[state];
