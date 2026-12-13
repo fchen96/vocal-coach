@@ -13,6 +13,21 @@ const drawings = {
   replay: '<path d="M4.5 7.5V12H9m-4.5 0a7.5 7.5 0 1 1 2.2 5.3"/>',
   micOff: '<path d="M4 4l16 16M9 9v2a3 3 0 0 0 4.6 2.5M9 6a3 3 0 0 1 6 0v5M5.5 11.5v.7a6.5 6.5 0 0 0 11.2 4.5M12 19v3m-3 0h6"/>',
   next: '<path d="M4.5 12h14m-5-5 5 5-5 5"/>',
+  profile: '<circle cx="12" cy="8" r="3.3"/><path d="M5 21v-2a7 5 0 0 1 14 0v2"/>',
+  stop: '<rect x="6" y="6" width="12" height="12" rx="3" fill="currentColor" stroke="none"/>',
+  note: '<path d="M9 18V5l11-2v13M9 9l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2.4"/><ellipse cx="17" cy="16" rx="3" ry="2.4"/>',
+  spark: '<path d="M12 2c0 5.5 4.5 10 10 10-5.5 0-10 4.5-10 10 0-5.5-4.5-10-10-10 5.5 0 10-4.5 10-10Z"/>',
+  back: '<path d="M20 12H5m6 6-6-6 6-6"/>',
+  chevron: '<path d="m9 6 6 6-6 6"/>',
+  lock: '<rect x="6" y="10" width="12" height="11" rx="2"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/>',
+  sound: '<path d="M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6m2-8a7 7 0 0 1 0 10"/>',
+  mute: '<path d="M4 9h4l5-4v14l-5-4H4zM17 10l4 4m0-4-4 4"/>',
+  text: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h1m3 0h1m3 0h1m-8 4h8"/>',
+  flame: '<path d="M13 2c1 5-4 5-4 10-2-1-2-3-2-4-2 2-3 5-3 7a8 7 0 0 0 16 0c0-4-3-8-7-13Z"/><path d="M12 14c-2 2-3 3-3 4a3 3 0 0 0 6 0c0-1-1-2-3-4Z"/>',
+  target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/>',
+  cal: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4m8-4v4m-7 8 2 2 4-4"/>',
+  trophy: '<path d="M7 4h10v5a5 5 0 0 1-10 0V4Zm0 2H4v2a4 4 0 0 0 4 4m9-6h3v2a4 4 0 0 1-4 4m-4 2v5m-4 1h8"/>',
+  download: '<path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/>',
 };
 
 export function icon(name) {
