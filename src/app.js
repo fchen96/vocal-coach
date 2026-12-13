@@ -10,7 +10,7 @@ import {groupFor, lessonPoints, nextLesson} from './progress.js';
 import {firstNote, objectives, outcomes} from './content/first-note.js';
 import {startFirstNote} from './screens/first-note.js';
 import {icon} from './icons.js';
-import {recordSession, goalCount, streak, trackVisit} from './activity.js';
+import {recordSession, trackVisit} from './activity.js';
 import {activityBadges, showCommitment, showCommitmentWin, showProfile} from './screens/activity.js';
 import {showConversation} from './screens/conversation.js';
 import {stopMicrophone} from './audio/microphone.js';
@@ -31,7 +31,8 @@ document.querySelectorAll('[data-icon]').forEach(node => { node.innerHTML = icon
 
 const visit = route => { location.hash = route; };
 const action = (route, label, style = 'primary') => `<a href="#${route}" class="button ${style}">${label}</a>`;
-const lessonLink = (lesson, label = 'Commencer la leçon', style) => action('lecon/' + lesson.index, label, style);
+const lessonRoute = (lesson, origin) => 'lecon/' + lesson.index + (origin === 'accueil' ? '?origine=studio' : '');
+const lessonLink = (lesson, origin, label, style) => action(lessonRoute(lesson, origin), label, style);
 
 function getProgress(level) {
   return profile.progress[level];
@@ -39,22 +40,14 @@ function getProgress(level) {
 
 function showStudio() {
   const level = profile.level ?? 0;
-  const done = getProgress(level);
   const lesson = nextLesson(profile, level);
-  const goal = profile.commitment;
-  const run = streak(profile);
-  const choices = lessonsByLevel[level];
-  const index = Math.max(0, choices.indexOf(lesson));
-  const suggested = !profile.firstNote ? firstNote : objectives[profile.voiceGoal] ?? (profile.level === null ? objectives.justesse : lesson);
-  const route = !profile.firstNote ? 'premiere-note' : profile.voiceGoal || profile.level === null ? 'essai-guide' : lesson ? 'lecon/' + lesson.index : 'parcours';
-  const display = choices.slice(Math.min(index, Math.max(0, choices.length - 3)), Math.min(index, Math.max(0, choices.length - 3)) + 3);
-  const goalStatus = goal ? goal.earned ? 'Objectif atteint' : `Objectif · ${goalCount(profile)} / ${goal.target}` : 'Fixer un objectif';
+  const useGuided = profile.voiceGoal || profile.level === null || !lesson;
+  const suggested = !profile.firstNote ? firstNote : useGuided ? objectives[profile.voiceGoal] ?? objectives.justesse : lesson;
+  const route = !profile.firstNote ? 'premiere-note' : useGuided ? 'essai-guide' : lessonRoute(lesson, 'accueil');
 
-  root.innerHTML = `<header class="v3-intro studio-intro"><div><h1>Ton studio vocal</h1><p>Écoute, essaie et progresse à ton rythme.</p></div>
-    <div class="activity-row"><a href="#profil">${icon('flame')} ${run} ${run === 1 ? 'jour de série' : 'jours de série'}</a>
-    <a href="#${goal ? 'profil' : 'engagement'}">${icon('target')} ${goalStatus}</a></div></header>
-    <div class="studio-grid">
-      <div class="studio-main"><section class="coach-hero">
+  root.innerHTML = `<header class="v3-intro"><h1>Ton studio vocal</h1><p>Écoute, essaie et progresse à ton rythme.</p></header>
+    <div class="studio-main">
+      <section class="coach-hero">
         <div class="coach-copy"><p class="eyebrow">${icon('spark')} Coaching vocal</p><h2>Chante avec Melody</h2>
           <p>Discute avec ta coach, lis ses consignes à l’écran et lance un exercice guidé.</p>
           ${action('conversation', icon('mic') + ' Lancer la conversation')}
@@ -62,22 +55,8 @@ function showStudio() {
         <div class="coach-art">${illustration(0,'idle')}</div>
       </section>
       <section class="surface studio-direct"><span class="tool-icon peach">${icon('note')}</span>
-        <div><h2>${suggested?.title ?? 'Parcours terminé'}</h2><p>${suggested === firstNote ? 'Exercice guidé · 1 min' : suggested ? 'Exercice guidé' : 'Rejoue une leçon à ton rythme'}</p></div>
-        ${action(route, icon('next') + (suggested ? ' Commencer l’exercice' : ' Revoir les leçons'), 'secondary')}
-      </section></div>
-      <section class="surface path-panel"><h2>Mon parcours</h2>
-        <div class="progress-line"><span>Leçons terminées</span><strong>${done.length} / ${choices.length}</strong></div>
-        <progress value="${done.length}" max="${choices.length}" aria-label="Leçons terminées"></progress>
-        <ol>${display.map(item => {
-          const finished = done.includes(item.index);
-          const skipped = profile.skipped[level].includes(item.index);
-          const current = item === lesson;
-          const available = finished || current || skipped;
-          const body = `<span class="node-dot">${finished ? icon('check') : current ? icon('note') : skipped ? icon('replay') : icon('lock')}</span><span>
-            <strong>${item.title}</strong><small>${finished ? 'Terminée · À rejouer' : current ? 'Disponible' : skipped ? 'À reprendre' : 'À débloquer'}</small></span>${available ? icon('chevron') : ''}`;
-          return `<li>${available ? `<a class="path-node" href="#lecon/${item.index}">${body}</a>` : `<div class="path-node">${body}</div>`}</li>`;
-        }).join('')}</ol>
-        ${action('parcours', icon('route') + ' Voir le parcours','subtle')}
+        <div><h2>${suggested.title}</h2><p>${suggested === firstNote ? 'Exercice guidé · 1 min' : 'Exercice guidé'}</p></div>
+        ${action(route, icon('next') + ' Commencer l’exercice', 'secondary')}
       </section>
     </div>`;
 }
@@ -102,7 +81,7 @@ function showNoteSummary() {
   const found = attempt.result === 'matched';
   const retry = attempt.practice ? 'essai-guide' : 'premiere-note';
   const next = nextLesson(profile, profile.level ?? 0);
-  const followUp = found && attempt.practice && next ? 'lecon/' + next.index : 'essai-guide';
+  const followUp = found && attempt.practice && next ? lessonRoute(next, 'accueil') : 'essai-guide';
   const primary = found ? action(followUp, 'Essayer la prochaine compétence')
     : attempt.result === 'ear' ? action(retry + '?mode=oreille', 'Continuer à l’oreille')
     : action(retry, attempt.result === 'silence' ? 'Réessayer le micro' : 'Réessayer');
@@ -117,8 +96,7 @@ function showNoteSummary() {
         <div class="take-player"></div>
         <div class="note-tip"><strong>Au prochain essai</strong><p>${outcome.tip}</p></div>
       </div>
-      <div class="note-actions">${primary}${action('parcours','Voir mon parcours','secondary')}
-        ${action(profile.commitment ? 'profil' : 'engagement', profile.commitment ? 'Voir mon profil' : 'Fixer un objectif','subtle')}
+      <div class="note-actions">${primary}
         ${action('objectif-vocal','Personnaliser ma pratique','subtle')}</div>
     </section>`;
   cleanup = showTake(root.querySelector('.take-player'), attempt.take);
@@ -135,14 +113,14 @@ function showObjectives() {
         <span><strong>${choice.label}</strong><small>${choice.detail}</small></span>
       </label>`).join('')}
       <button class="button primary">Voir ma séance proposée →</button>
-      ${action('parcours','Plus tard','subtle')}
+      ${action('bilan-note','Plus tard','subtle')}
     </form>
   </section>`;
   root.querySelector('form').onsubmit = event => {
     event.preventDefault();
     profile.voiceGoal = new FormData(event.currentTarget).get('goal');
     saveProfile(profile);
-    location.replace('#parcours');
+    location.replace('#essai-guide');
   };
 }
 
@@ -161,7 +139,7 @@ function showQuestion() {
     </section>`;
   root.querySelector('#back-question').onclick = () => {
     if (!questionIndex) {
-      visit(diagnosticOrigin);
+      visit('parcours');
       return;
     }
     questionIndex--;
@@ -192,7 +170,7 @@ function showQuestion() {
 }
 
 function showResult() {
-  if (profile.level === null) { showStudio(); return; }
+  if (profile.level === null) { location.replace('#parcours'); return; }
   const level = profile.level;
   const stage = stages[level];
   root.innerHTML = `
@@ -208,8 +186,6 @@ function showResult() {
 }
 
 function showPath() {
-  const goal = objectives[profile.voiceGoal];
-  const suggestion = goal ? `<aside class="surface suggestion-card"><div><p class="eyebrow">Séance proposée</p><h2>${goal.title}</h2></div>${action('essai-guide','Pratiquer →')}</aside>` : '';
   const level = profile.level ?? 0;
   showJourney(root, profile, {level, selectedMap, onSelect(map) {
     selectedMap = map;
@@ -217,29 +193,28 @@ function showPath() {
     root.querySelector('#map-title').setAttribute('tabindex','-1');
     root.querySelector('#map-title').focus({preventScroll:true});
   }});
-  if (suggestion) root.insertAdjacentHTML('beforeend', suggestion);
   root.insertAdjacentHTML('beforeend',
     `<aside class="surface suggestion-card"><div><h2>Affiner mon niveau</h2><p>Le diagnostic peut adapter le parcours à ta voix.</p></div>${action('diagnostic','Faire le diagnostic','secondary')}</aside>`);
 }
 
-function showLesson(index) {
+function showLesson(index, origin) {
   const level = profile.level ?? 0;
   const lesson = lessonsByLevel[level][index];
   const next = nextLesson(profile, level);
   const available = lesson && (next?.index === index || getProgress(level).includes(index) || profile.skipped[level].includes(index));
-  if (!available) { location.replace('#accueil'); return; }
+  if (!available) { location.replace('#' + origin); return; }
   const group = programmesByLevel[level][groupFor(level,index)];
   const groupDone = () => group.lessons.filter(item => getProgress(level).includes(item.index)).length;
   const previous = getProgress(level).includes(index);
   let finalized = false;
-  cleanup = startSession(root, {level, lesson, profile, group, onSkip() {
+  cleanup = startSession(root, {level, lesson, profile, group, origin, onSkip() {
     if (finalized) return;
     finalized = true;
     finishedLesson = undefined;
     if (!previous && !profile.skipped[level].includes(index)) profile.skipped[level].push(index);
     saveProfile(profile);
     selectedMap = null;
-    location.replace('#parcours');
+    location.replace('#' + origin);
   }, onFinish(take, result) {
     if (finalized) return;
     finalized = true;
@@ -248,28 +223,32 @@ function showLesson(index) {
     const activity = recordSession(profile);
     saveProfile(profile);
     selectedMap = null;
-    finishedLesson = {lesson, group, completed: groupDone(), points: previous ? 0 : lessonPoints, activity, take, level, result};
-    location.replace('#bilan');
+    finishedLesson = {lesson, group, completed: groupDone(), points: previous ? 0 : lessonPoints, activity, take, level, result, origin};
+    location.replace(origin === 'accueil' ? '#bilan?origine=studio' : '#bilan');
   }});
 }
 
-function showSummary() {
-  if (!finishedLesson) { location.replace('#accueil'); return; }
-  const {lesson, group, completed, points, activity, take, level, result} = finishedLesson;
+function showSummary(origin) {
+  if (!finishedLesson) { location.replace('#' + origin); return; }
+  const {lesson, group, completed, points, activity, take, level, result, origin: returnTo} = finishedLesson;
   const next = nextLesson(profile, level);
-  const doneGroup = completed === group.lessons.length;
+  const inStudio = returnTo === 'accueil';
+  const doneGroup = !inStudio && completed === group.lessons.length;
   root.innerHTML = `
     <section class="hero result celebration theme-${stages[level].theme}">
       <div class="hero-body">
-        <p class="eyebrow">${group.title}</p>
+        <p class="eyebrow">${inStudio ? 'Exercice du Studio' : group.title}</p>
         <h1>${doneGroup && points ? 'Carte terminée !' : 'Leçon terminée !'}</h1>
         <p>${lesson.title}</p>
         ${result ? `<div class="note-tip"><strong>${outcomes[result].detail}</strong><p>${outcomes[result].tip}</p></div>` : ''}
         ${activityBadges(profile, activity)}
         <div class="take-player"></div>
-        <div class="celebration-stats"><span><strong>${completed} / ${group.lessons.length}</strong><small>Sur cette carte</small></span><span><strong>${points ? '+' + points : '✓'}</strong><small>${points ? 'Points' : 'Révision'}</small></span></div>
-        <div class="hero-actions">${next ? lessonLink(next,'Leçon suivante →') : ''}${action('parcours','Voir ma carte',next ? 'secondary' : 'primary')}${lessonLink(lesson, 'Rejouer la leçon', 'secondary')}
-          ${action(profile.commitment ? 'profil' : 'engagement',profile.commitment ? 'Voir mon profil' : 'Fixer un objectif','subtle')}</div>
+        ${inStudio ? '' : `<div class="celebration-stats"><span><strong>${completed} / ${group.lessons.length}</strong><small>Sur cette carte</small></span><span><strong>${points ? '+' + points : '✓'}</strong><small>${points ? 'Points' : 'Révision'}</small></span></div>`}
+        <div class="hero-actions">
+          ${next ? lessonLink(next, returnTo, 'Leçon suivante →') : ''}
+          ${lessonLink(lesson, returnTo, 'Rejouer la leçon', 'secondary')}
+          ${action(returnTo, inStudio ? 'Retour au Studio' : 'Retour au Parcours', 'subtle')}
+        </div>
       </div>
       <div class="hero-art">${illustration(level,'success')}</div>
     </section>`;
@@ -278,14 +257,14 @@ function showSummary() {
 
 let currentTab = 'accueil';
 let previousRoute = '';
-let diagnosticOrigin = 'accueil';
 function render() {
   cleanup?.();
   cleanup = null;
   const [route = 'accueil', query] = (location.hash.slice(1) || 'accueil').split('?');
-  const ear = new URLSearchParams(query).get('mode') === 'oreille';
+  const params = new URLSearchParams(query);
+  const ear = params.get('mode') === 'oreille';
+  const lessonOrigin = params.get('origine') === 'studio' ? 'accueil' : 'parcours';
   if (route === 'diagnostic' && previousRoute !== 'diagnostic') {
-    diagnosticOrigin = previousRoute || currentTab;
     answers = [];
     questionIndex = 0;
   }
@@ -293,14 +272,15 @@ function render() {
   document.body.dataset.view = route;
   document.body.classList.toggle('immersive', ['conversation','premiere-note','essai-guide','bilan-note','engagement','engagement-confirme','bilan'].includes(route) || route.startsWith('lecon/'));
   if (['profil','reglages','rythme','engagement','engagement-confirme'].includes(route)) currentTab = 'profil';
-  else if (route === 'parcours' || route === 'resultat') currentTab = 'parcours';
-  else if (route !== 'diagnostic') currentTab = 'accueil';
+  else if (route.startsWith('lecon/') || route === 'bilan') currentTab = lessonOrigin;
+  else if (['parcours','resultat','diagnostic'].includes(route)) currentTab = 'parcours';
+  else currentTab = 'accueil';
   previousRoute = route;
   document.querySelectorAll('nav a').forEach(link => {
     if (link.hash === '#' + currentTab) link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');
   });
-  if (route.startsWith('lecon/')) showLesson(Number(route.slice(6)));
+  if (route.startsWith('lecon/')) showLesson(Number(route.slice(6)), lessonOrigin);
   else {
     switch (route) {
       case 'diagnostic': showQuestion(); return;
@@ -317,7 +297,7 @@ function render() {
       case 'objectif-vocal': showObjectives(); break;
       case 'resultat': showResult(); break;
       case 'parcours': showPath(); break;
-      case 'bilan': showSummary(); break;
+      case 'bilan': showSummary(lessonOrigin); break;
       case 'reglages':
       case 'rythme': cleanup = showSettings(root, profile); break;
       default: showStudio();

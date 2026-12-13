@@ -1,5 +1,4 @@
 import {canSpeak, speak, stopVoice} from '../audio/voice.js';
-import {stages} from '../assets.js';
 import {practiceBeats, saveProfile} from '../profile.js';
 
 const speeds = {lent: 'Lent', naturel: 'Naturel', vif: 'Vif'};
@@ -62,10 +61,6 @@ export function showSettings(root, profile) {
         <label class="switch-row"><span>Heure de pratique</span><input type="time" name="time" required></label>
         <button class="button secondary" id="calendar" type="button">Ajouter au calendrier</button>
         <p class="settings-message" id="calendar-message" role="status"></p>
-      </section>
-      <section class="surface settings-card level-setting">
-        <div><h2>Mon niveau</h2><p>${profile.level === null ? 'Fais le diagnostic pour trouver ton point de départ.' : stages[profile.level].name + ' · Niveau ' + (profile.level + 1)}</p></div>
-        <a href="#diagnostic" class="button secondary">${profile.level === null ? 'Faire le diagnostic' : 'Refaire le diagnostic'}</a>
       </section>
     </div>
     <div class="hero-actions"><button type="submit" class="button primary">Enregistrer les réglages</button></div>

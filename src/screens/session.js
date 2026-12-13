@@ -14,7 +14,7 @@ const microphoneLabels = {
   error: ['Micro indisponible', 'Réessayer le micro']
 };
 
-export function startSession(root, {level, lesson, profile, group, onFinish, onSkip}) {
+export function startSession(root, {level, lesson, profile, group, origin, onFinish, onSkip}) {
   const audio = new StudioAudio();
   const base = profile.preferredHz >= 100 && profile.preferredHz <= 350 ? profile.preferredHz : 196;
   const timed = lesson.kind === 'timer';
@@ -32,9 +32,10 @@ export function startSession(root, {level, lesson, profile, group, onFinish, onS
   root.innerHTML = `
     <section class="lesson surface">
       <header class="lesson-progress">
-        <a class="quiet-link" href="#accueil" aria-label="Retour au studio">‹ Studio</a>
-        <div><p>${group.title}</p><progress value="${step}" max="${group.lessons.length}" aria-label="Position dans le thème"></progress></div>
-        <span>${step} / ${group.lessons.length}</span>
+        <a class="quiet-link" href="#${origin}">‹ ${origin === 'accueil' ? 'Studio' : 'Parcours'}</a>
+        ${origin === 'accueil' ? '<div><p>Exercice guidé</p></div>' : `
+          <div><p>${group.title}</p><progress value="${step}" max="${group.lessons.length}" aria-label="Position dans le thème"></progress></div>
+          <span>${step} / ${group.lessons.length}</span>`}
       </header>
       <div class="lesson-art">${illustration(level, pitch ? 'muted' : 'idle')}</div>
       <div class="lesson-body">
