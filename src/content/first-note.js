@@ -12,5 +12,6 @@ export const outcomes = {
   matched: {label: 'Dans la cible', icon: 'check', detail: 'Tu as retrouvé la hauteur de référence.', tip: 'Réessaie en gardant la même hauteur un peu plus longtemps.'},
   near: {label: 'Tu es dans la cible', icon: 'check', detail: 'Tu as atteint la note cible.', tip: 'Essaie de garder cette hauteur pendant deux secondes.'},
   silence: {label: 'Je t’écoute…', icon: 'info', detail: 'Le signal était trop faible ou trop bref pour estimer ta note.', tip: 'Approche-toi un peu du micro, puis fredonne à un volume confortable.'},
+  recorded: {label: 'Prise enregistrée', icon: 'check', detail: 'Tu as enregistré ton exercice.', tip: 'Réécoute ta voix et compare la succession des notes avec l’exemple.'},
   ear: {label: 'Essai à l’oreille terminé', icon: 'ear', detail: 'Tu as pratiqué à l’oreille.', tip: 'Écoute de nouveau l’exemple, puis compare-le à ton fredonnement.'}
 };

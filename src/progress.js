@@ -2,11 +2,8 @@ import {lessonsByLevel, programmesByLevel} from './content/lessons.js';
 
 export const lessonPoints = 10;
 
-export function nextLesson(profile, level, includeSkipped = true) {
-  const done = profile.progress[level];
-  const skipped = profile.skipped[level];
-  const remaining = lessonsByLevel[level].filter(lesson => !done.includes(lesson.index));
-  return remaining.find(lesson => !skipped.includes(lesson.index)) ?? (includeSkipped ? remaining[0] : undefined);
+export function nextLesson(profile, level) {
+  return lessonsByLevel[level].find(lesson => !profile.progress[level].includes(lesson.index));
 }
 
 export function groupFor(level, lessonIndex) {
