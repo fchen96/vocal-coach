@@ -44,7 +44,7 @@ export function showProfile(root, profile, lessonsDone) {
           ${profile.goalWins ? badge(profile.goalWins + (profile.goalWins === 1 ? ' objectif atteint' : ' objectifs atteints'), 'trophy') : ''}
         </div>` : '<p>Ta première réussite s’affichera après une leçon ou un engagement.</p>'}
       </section>
-      <section class="surface"><h2>Mes préférences</h2><p>Voix, tempo, rythme de pratique et diagnostic vocal.</p>
+      <section class="surface"><h2>Mes préférences</h2><p>Voix, tempo et rythme de pratique.</p>
         ${link('reglages', 'Ouvrir les réglages', 'settings')}</section>
     </div>`;
   if (typeof profile.name === 'string' && profile.name) root.querySelector('#profile-title').textContent = 'Profil de ' + profile.name;
@@ -100,6 +100,6 @@ export function showCommitmentWin(root, profile) {
     <p class="eyebrow">${icon('target')} Nouvel engagement</p><h1 class="page-title">Objectif confirmé !</h1>
     <p>Ton objectif · ${goalLabel(profile.commitment)}.</p>
     <div class="note-tip"><strong>${goalCount(profile)} / ${profile.commitment.target}</strong><p>Retrouve ta progression dans ton profil.</p></div>
-    <div class="question-form">${link('profil','Voir mon profil','profile','primary')}${link('accueil','Retour au Studio','back','subtle')}</div>
+    <div class="question-form">${link('profil','Retour au Profil','back','primary')}</div>
   </section>`;
 }

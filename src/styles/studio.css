@@ -246,8 +246,6 @@ progress { accent-color: var(--mint); }
 .switch-row input[type="time"] { padding: 6px; border: 1px solid #42536a; border-radius: 8px; background: #111c2a; min-height: 44px; }
 .settings-message { color: var(--mint); margin-top: 10px; font-size: .84rem; }
 .settings-message:empty { display: none; }
-.level-setting { display: flex; justify-content: space-between; align-items: center; gap: 13px; grid-column: 1 / -1; flex-wrap: wrap; }
-.level-setting p { margin-top: 7px; }
 
 @media (max-width: 650px) {
   #app { padding-top: 16px; padding-bottom: max(102px, calc(env(safe-area-inset-bottom) + 77px)); }
