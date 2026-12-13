@@ -14,7 +14,6 @@ import {recordSession, goalCount, streak, trackVisit} from './activity.js';
 import {activityBadges, showCommitment, showCommitmentWin, showProfile} from './screens/activity.js';
 import {showConversation} from './screens/conversation.js';
 import {stopMicrophone} from './audio/microphone.js';
-import {showTake} from './audio/take.js';
 
 const root = document.querySelector('#app');
 const profile = loadProfile();
@@ -56,8 +55,8 @@ function showStudio() {
     <div class="studio-grid">
       <div class="studio-main"><section class="coach-hero">
         <div class="coach-copy"><p class="eyebrow">${icon('spark')} Coaching vocal</p><h2>Chante avec Melody</h2>
-          <p>Discute avec ta coach, lis ses consignes à l’écran et lance un exercice guidé.</p>
-          ${action('conversation', icon('mic') + ' Lancer la conversation')}
+          <p>Choisis un exercice et avance à ton rythme.</p>
+          ${action('parcours', icon('route') + ' Voir mon parcours')}
         </div>
         <div class="coach-art">${illustration(0,'idle')}</div>
       </section>
@@ -85,10 +84,10 @@ function showStudio() {
 function showNote(practice, from, ear) {
   let finalized = false;
   const exercise = practice ? objectives[profile.voiceGoal] ?? objectives.justesse : firstNote;
-  cleanup = startFirstNote(root, {level: profile.level ?? 0, exercise, ear, returnTo: from === 'conversation' ? 'conversation' : 'accueil', onFinish(result, take) {
+  cleanup = startFirstNote(root, {level: profile.level ?? 0, exercise, ear, returnTo: from === 'conversation' ? 'conversation' : 'parcours', onFinish(result) {
     if (finalized) return;
     finalized = true;
-    noteResult = {result, practice, take, hold:exercise.hold, activity:recordSession(profile)};
+    noteResult = {result, practice, hold:exercise.hold, activity:recordSession(profile)};
     if (!practice || !profile.firstNote) profile.firstNote = result;
     saveProfile(profile);
     location.replace('#bilan-note');
@@ -110,18 +109,17 @@ function showNoteSummary() {
   root.innerHTML = `
     <section class="note-flow surface note-summary">
       <header class="note-step"><a class="quiet-link" href="#accueil">‹ Studio</a><div><span>Bilan · 3 / 3</span><progress aria-label="Progression de l’essai" value="3" max="3"></progress></div></header>
-      <div class="note-main"><div class="note-art">${illustration(level,'success')}</div>
+      <div class="note-main"><div class="note-art voice-art">${illustration(level,'success')}</div>
         <h1 class="page-title">${found ? attempt.hold ? 'Tu as tenu la note !' : 'Tu as trouvé la note !' : 'Essai terminé !'}</h1>
         <p class="note-description">${found && attempt.hold ? 'Tu as gardé la hauteur de référence pendant la durée demandée.' : outcome.detail}</p>
         ${activityBadges(profile, attempt.activity)}
-        <div class="take-player"></div>
+
         <div class="note-tip"><strong>Au prochain essai</strong><p>${outcome.tip}</p></div>
       </div>
       <div class="note-actions">${primary}${action('parcours','Voir mon parcours','secondary')}
         ${action(profile.commitment ? 'profil' : 'engagement', profile.commitment ? 'Voir mon profil' : 'Fixer un objectif','subtle')}
         ${action('objectif-vocal','Personnaliser ma pratique','subtle')}</div>
     </section>`;
-  cleanup = showTake(root.querySelector('.take-player'), attempt.take);
 }
 
 function showObjectives() {
@@ -240,7 +238,7 @@ function showLesson(index) {
     saveProfile(profile);
     selectedMap = null;
     location.replace('#parcours');
-  }, onFinish(take, result) {
+  }, onFinish(result) {
     if (finalized) return;
     finalized = true;
     if (!previous) getProgress(level).push(index);
@@ -248,14 +246,14 @@ function showLesson(index) {
     const activity = recordSession(profile);
     saveProfile(profile);
     selectedMap = null;
-    finishedLesson = {lesson, group, completed: groupDone(), points: previous ? 0 : lessonPoints, activity, take, level, result};
+    finishedLesson = {lesson, group, completed: groupDone(), points: previous ? 0 : lessonPoints, activity, level, result};
     location.replace('#bilan');
   }});
 }
 
 function showSummary() {
   if (!finishedLesson) { location.replace('#accueil'); return; }
-  const {lesson, group, completed, points, activity, take, level, result} = finishedLesson;
+  const {lesson, group, completed, points, activity, level, result} = finishedLesson;
   const next = nextLesson(profile, level);
   const doneGroup = completed === group.lessons.length;
   root.innerHTML = `
@@ -266,14 +264,13 @@ function showSummary() {
         <p>${lesson.title}</p>
         ${result ? `<div class="note-tip"><strong>${outcomes[result].detail}</strong><p>${outcomes[result].tip}</p></div>` : ''}
         ${activityBadges(profile, activity)}
-        <div class="take-player"></div>
+
         <div class="celebration-stats"><span><strong>${completed} / ${group.lessons.length}</strong><small>Sur cette carte</small></span><span><strong>${points ? '+' + points : '✓'}</strong><small>${points ? 'Points' : 'Révision'}</small></span></div>
         <div class="hero-actions">${next ? lessonLink(next,'Leçon suivante →') : ''}${action('parcours','Voir ma carte',next ? 'secondary' : 'primary')}${lessonLink(lesson, 'Rejouer la leçon', 'secondary')}
           ${action(profile.commitment ? 'profil' : 'engagement',profile.commitment ? 'Voir mon profil' : 'Fixer un objectif','subtle')}</div>
       </div>
-      <div class="hero-art">${illustration(level,'success')}</div>
+      <div class="hero-art voice-art">${illustration(level,'success')}</div>
     </section>`;
-  cleanup = showTake(root.querySelector('.take-player'), take);
 }
 
 let currentTab = 'accueil';
@@ -281,8 +278,9 @@ let previousRoute = '';
 let diagnosticOrigin = 'accueil';
 function render() {
   cleanup?.();
+  if (cleanup) stopMicrophone();
   cleanup = null;
-  const [route = 'accueil', query] = (location.hash.slice(1) || 'accueil').split('?');
+  const [route = 'conversation', query] = (location.hash.slice(1) || 'conversation').split('?');
   const ear = new URLSearchParams(query).get('mode') === 'oreille';
   if (route === 'diagnostic' && previousRoute !== 'diagnostic') {
     diagnosticOrigin = previousRoute || currentTab;
@@ -292,9 +290,9 @@ function render() {
   const from = previousRoute;
   document.body.dataset.view = route;
   document.body.classList.toggle('immersive', ['conversation','premiere-note','essai-guide','bilan-note','engagement','engagement-confirme','bilan'].includes(route) || route.startsWith('lecon/'));
-  if (['profil','reglages','rythme','engagement','engagement-confirme'].includes(route)) currentTab = 'profil';
-  else if (route === 'parcours' || route === 'resultat') currentTab = 'parcours';
-  else if (route !== 'diagnostic') currentTab = 'accueil';
+  if (['profil','reglages','rythme','engagement','engagement-confirme'].includes(route)) currentTab = 'reglages';
+  else if (route === 'parcours' || route === 'resultat' || route.startsWith('lecon/') || route === 'bilan') currentTab = 'parcours';
+  else if (route !== 'diagnostic') currentTab = 'conversation';
   previousRoute = route;
   document.querySelectorAll('nav a').forEach(link => {
     if (link.hash === '#' + currentTab) link.setAttribute('aria-current','page');
@@ -307,7 +305,7 @@ function render() {
       case 'conversation': cleanup = showConversation(root, profile, thread, goal => {
         profile.voiceGoal = goal;
         saveProfile(profile);
-      }, Boolean(from) && from !== 'conversation'); break;
+      }); break;
       case 'profil': showProfile(root, profile, profile.progress.reduce((sum, items) => sum + items.length, 0)); break;
       case 'engagement': showCommitment(root, profile); break;
       case 'engagement-confirme': showCommitmentWin(root, profile); break;

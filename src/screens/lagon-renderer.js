@@ -41,6 +41,17 @@ export async function createLagonViewer() {
     if (reference) poses.set(reference, node);
   });
   const mixer = new AnimationMixer(scene);
+  const stageProperties = new Set([...poses.values()].flatMap(node => [`${node.name}.scale`, `${node.name}.position`]));
+  const anchoredClips = new Map([...clips].map(([name, clip]) => {
+    const anchored = clip.clone();
+    for (const track of anchored.tracks) {
+      if (!stageProperties.has(track.name)) continue;
+      const stride = track.getValueSize();
+      const anchor = track.values.slice(0, stride);
+      for (let offset = stride; offset < track.values.length; offset += stride) track.values.set(anchor, offset);
+    }
+    return [name, anchored];
+  }));
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   let active, refresh, request = 0, contextLost = false;
 
@@ -108,7 +119,7 @@ export async function createLagonViewer() {
       }
 
       function showPose(pose) {
-        const clip = clips.get(clipNames[pose]);
+        const clip = (art.closest('.voice-art') ? anchoredClips : clips).get(clipNames[pose]);
         if (!clip) return;
         mixer.stopAllAction();
         for (const [reference, node] of poses) {

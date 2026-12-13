@@ -209,3 +209,48 @@ progress::-moz-progress-bar { background: var(--mint); border-radius: 99px; }
 .note-feedback[data-kind="near"], .note-feedback[data-kind="matched"] { color: var(--success); }
 .note-micro[data-mic="loading"], .mic-area[data-mic="loading"] { color: var(--adjust); }
 #app h1[tabindex="-1"]:focus { outline: none; }
+
+/* The stage, signposting and controls keep their position through audio states. */
+.voice-art { display: grid; place-items: center; min-height: 148px; padding: 8px; }
+.voice-art .art, .note-summary .voice-art .art, .lesson-art.voice-art .art { width: min(128px, 100%); margin: 0; animation: none; }
+.voice-art .art-motion { width: 100%; animation: none; }
+.voice-art .art-frame { transform: none; transition-duration: 170ms; }
+.voice-mic { display: grid; justify-items: center; gap: 5px; padding: 7px; color: var(--muted); font-size: .82rem; font-weight: 700; }
+.voice-mic .mic-state { min-height: 1.4em; }
+.voice-mic .note-micro-status, .voice-mic .mic-state { color: var(--ink); }
+.mic-toggle { display: grid; place-items: center; flex: 0 0 64px; width: 64px; height: 64px; border: 1px solid #8aada0; border-radius: 50%; background: #edf5f0; color: var(--ink); padding: 0; transition: background-color 170ms ease, color 170ms ease; }
+.mic-toggle[aria-pressed=true] { border-color: var(--mint); background: var(--mint); color: white; }
+.mic-toggle svg { width: 24px; height: 24px; }
+.mic-toggle:focus-visible { outline-offset: 3px; }
+.voice-controls .quiet-link { justify-content: center; min-height: 48px; }
+.voice-lesson .note-audio-status { display: block; min-height: 1.35em; }
+.voice-lesson .note-feedback { display: flex; min-height: 26px; }
+.voice-lesson .note-meter-band i[hidden], .live-simple [hidden] { display: none; }
+.lesson .mic-area.voice-mic { min-height: 110px; }
+.lesson .live { min-height: 1.4em; }
+.live-simple { margin: 0 auto; max-width: 610px; height: auto; min-height: 560px; }
+.live-simple .live-art { margin: 12px 16px 0; border-radius: 17px; background: radial-gradient(ellipse at 50% 56%, #d2eee2, #f3f8f2); }
+.live-simple .composer-actions { align-items: center; justify-content: center; flex-wrap: wrap; }
+.live-simple .composer-actions .button { flex: 0 1 auto; }
+.live-simple .mic-status { text-align: center; }
+.live-simple .log { max-height: 310px; }
+.journey-list { position: relative; gap: 3px; padding-block: 12px; }
+.journey-list::before { content: ''; position: absolute; inset: 42px auto 42px 32px; border-left: 2px solid #b7dacf; pointer-events: none; }
+.journey-list .path-node { position: relative; padding-inline: 5px; margin-inline: -5px; border-radius: 12px; }
+.journey-list li:nth-child(even) .path-node { margin-left: 3px; }
+.journey-list .path-node .node-dot { position: relative; background: #e7f7f1; }
+.journey-list .is-locked .node-dot { background: #eff4ef; }
+.journey-list .is-current .path-node { background: #f0faf5; }
+.journey-list .is-current .node-dot { color: white; background: var(--mint); }
+.journey-resume { margin: 8px 0 14px; }
+@media (max-width: 650px) {
+  body[data-view=conversation] .site-header { display: block; }
+  body[data-view=conversation] .header-layout nav { display: flex; }
+  body[data-view=conversation] .live-simple { min-height: 530px; max-height: none; height: auto; border: 1px solid var(--line); border-radius: 20px; }
+  body[data-view=conversation] #app { padding: 12px 12px max(86px,calc(70px + env(safe-area-inset-bottom))); }
+  .live-simple .live-head { padding: 8px 12px; }
+  .live-simple .composer { padding-inline: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .voice-art .art-frame, .mic-toggle { transition: none; }
+}

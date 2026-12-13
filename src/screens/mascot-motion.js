@@ -43,7 +43,7 @@ export function animateMascot(art, level) {
     active = frame.image;
     art.dataset.pose = pose;
     motion?.cancel();
-    if (reduced.matches || art.hasAttribute('data-lagon-ready') || !panel.animate) return;
+    if (reduced.matches || art.closest('.voice-art') || art.hasAttribute('data-lagon-ready') || !panel.animate) return;
     const {lift, tilt, scale} = reactions[pose];
     motion = panel.animate([
       {transform: 'none'},
