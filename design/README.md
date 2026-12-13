@@ -9,6 +9,9 @@ Ce dossier réunit les références visuelles, le prototype et les changements p
 | [Parcours utilisateur cible](Melody-User-flow.md) | Navigation, états d’essai, bilan et reprise |
 | [Charte graphique V2](charte/Melody-Charte-graphique-V2.pdf) | Identité Lagon lumineux, couleurs, typographie et exemples |
 | [Kit d’icônes](charte/Melody-Kit-icones.zip) | Exports graphiques et poses vectorielles de la V2 |
+| [Maquettes Live, Parcours et leçon guidée](live/index.html) | Direction approuvée pour la navigation et la pratique vocale |
+| [Addendum à la charte](charte/Melody-Charte-Live.md) | Règles d’animation et de commande micro |
+| [Passation ingénieur](live/Passation-ingenieur.md) | Comportements à intégrer et critères de recette |
 | [Wireframe interactif](wireframes/studio.html) | Prototype de la première séance et simulateur d’états |
 
 ## Utiliser le prototype

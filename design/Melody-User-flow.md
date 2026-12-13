@@ -1,5 +1,13 @@
 # Melody · Parcours utilisateur cible
 
+## Navigation Live et parcours
+
+**Live** ouvre la conversation vocale libre après « Lancer le live ». **Parcours** présente les compétences, l’avancement et la prochaine leçon. Une leçon ouverte depuis cette carte partage la commande micro du Live. **Réglages** rassemble les préférences.
+
+Après le modèle sonore, l’analyse reprend si le micro était actif. Une coupure volontaire se maintient entre les étapes. Quitter ou masquer la session libère le micro. Reprendre est une action explicite après interruption. Le navigateur peut demander une autorisation à nouveau si l’accès a expiré ou a changé.
+
+[Maquettes du Live, du Parcours et de la leçon guidée](live/index.html) · [Passation et recette](live/Passation-ingenieur.md)
+
 ## Premier essai et retour au Studio
 
 ```mermaid

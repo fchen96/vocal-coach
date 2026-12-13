@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Melody · Live et parcours</title>
+<style>
+:root{color-scheme:light;--bg:#f8faf5;--ink:#172b39;--muted:#526371;--green:#087363;--mint:#e7f7f1;--edge:#cadfd6;font:16px/1.45 Inter,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}button,a{font:inherit}button{cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid var(--green);outline-offset:3px}
+header.intro{max-width:1180px;margin:auto;padding:28px 22px 14px}h1,h2,h3,p{margin:0}h1{font-size:clamp(1.7rem,5vw,2.7rem);letter-spacing:-.06em}header.intro p{color:var(--muted);max-width:54ch}
+.gallery{max-width:1180px;padding:12px 22px 36px;margin:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.phone{display:flex;flex-direction:column;background:#fff;border:1px solid var(--edge);border-radius:26px;box-shadow:0 12px 30px #172b3910;min-width:0;min-height:640px;overflow:hidden}
+.phone-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:62px;padding:8px 17px;border-bottom:1px solid var(--edge)}.phone-head strong{font-size:1.04rem}.phone-head button,.text{background:transparent;border:0;color:var(--green);font-weight:750;min-height:48px;padding:8px;white-space:normal}
+.phone-body{flex:1;padding:17px;display:flex;flex-direction:column;gap:12px}.phone-body h2{font-size:1.29rem;line-height:1.2;letter-spacing:-.025em}.phone-body p{color:var(--muted)}
+.stage{display:grid;place-items:center;min-height:170px;background:radial-gradient(ellipse at 50% 57%,#d1eee2 0,var(--mint) 54%,#f1f8f2 79%);border-radius:18px}.mascot{width:128px;height:128px;object-fit:contain;display:block}.coach{min-height:98px}.coach h2{margin-bottom:5px}.live-status{display:flex;align-items:center;gap:8px;min-height:29px;font-size:.88rem;font-weight:700;color:var(--green)}.live-status::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}.phone[data-state=off] .live-status,.phone[data-state=idle] .live-status{color:var(--muted)}
+.actions{margin-top:auto;display:grid;justify-items:center;gap:3px}.mic{width:66px;height:66px;border:1px solid var(--green);border-radius:50%;display:grid;place-items:center;color:#fff;background:var(--green);transition:background-color 170ms,color 170ms;box-shadow:0 5px 13px #0873632a}.mic svg,.nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.mic[aria-pressed=false]{background:#edf4ef;color:var(--ink);border-color:#9bb8ae}.mic[aria-pressed=true] .slash{display:none}.mic-label{font-size:.83rem;font-weight:750;color:var(--muted);min-height:21px}
+.nav{border-top:1px solid var(--edge);padding:5px 9px max(7px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:#fff}.nav button{background:transparent;border:0;border-radius:10px;display:grid;justify-items:center;align-content:center;gap:1px;min-height:49px;color:var(--muted);font-size:.73rem;font-weight:700}.nav button[aria-current=page]{background:var(--mint);color:var(--green)}.nav svg{width:18px;height:18px}
+.progress-card{background:var(--mint);border-radius:17px;padding:14px;display:grid;gap:5px}.progress-card progress{accent-color:var(--green);width:100%;height:8px}.path{list-style:none;padding:0;margin:0;position:relative;display:grid;gap:14px}.path::before{content:"";position:absolute;inset:23px auto 23px 26px;width:2px;background:var(--edge)}.path li{position:relative;display:grid;grid-template-columns:53px 1fr;align-items:center;gap:11px;min-height:54px}.path li:nth-child(even) .node{margin-left:7px}.node{display:grid;place-items:center;width:47px;height:47px;border-radius:50%;background:var(--mint);color:var(--green);border:1px solid #8fc1b2;font-weight:800}.path li[aria-current=step] .node{background:var(--green);color:white;box-shadow:0 0 0 4px var(--mint)}.path li span small{display:block;color:var(--muted)}.path li:last-child .node{background:#f2f4ef;color:var(--muted)}
+.primary{width:100%;min-height:48px;padding:8px 12px;border:0;border-radius:11px;background:var(--green);color:#fff;font-weight:750}.tip{background:#f2f8f4;border:1px solid var(--edge);border-radius:12px;padding:9px 11px;min-height:43px;font-weight:700}.tip:empty{visibility:hidden}.wave{height:13px;width:32px;display:inline-flex;align-items:center;gap:3px;margin-left:4px}.wave i{width:3px;height:6px;border-radius:4px;background:currentColor;animation:quiet 760ms ease-in-out infinite alternate}.wave i:nth-child(2){height:12px;animation-delay:150ms}.wave i:nth-child(3){height:8px;animation-delay:290ms}.phone:not([data-state=on]) .wave{visibility:hidden}@keyframes quiet{to{opacity:.42;transform:scaleY(.55)}}.phone.flash .tip{animation:appear 180ms ease-out}@keyframes appear{from{opacity:.55}to{opacity:1}}[hidden]{display:none!important}
+@media(max-width:940px){.gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){header.intro{padding:18px 14px 6px}.gallery{padding:9px 12px 24px;grid-template-columns:minmax(0,405px);justify-content:center}.phone{min-height:585px}.gallery[data-view=live] .phone:not(#live),.gallery[data-view=parcours] .phone:not(#parcours),.gallery[data-view=guided] .phone:not(#guided){display:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head>
+<body><header class="intro"><h1>Melody · Live et parcours</h1><p>Prototype interactif. Les états du micro et les retours du coach sont simulés.</p></header>
+<main class="gallery" data-view="live">
+<section class="phone" id="live" data-state="idle" aria-label="Live libre">
+<header class="phone-head"><strong>Live avec Melody</strong><button data-end hidden>Terminer</button></header>
+<div class="phone-body"><div class="stage"><img class="mascot" src="../wireframes/assets/melody_lvl1_idle.svg" alt="" width="128" height="128"></div>
+<div class="coach"><h2>Parle ou chante à ton rythme</h2><p data-message>Melody t’écoute dès que tu lances le live.</p></div>
+<div class="actions"><button class="primary" data-start>Lancer le live</button><div class="live-status" role="status" hidden></div><div data-mic-slot hidden></div></div></div>
+<nav class="nav" data-nav="live" aria-label="Navigation Live"></nav></section>
+<section class="phone" id="parcours" aria-label="Parcours">
+<header class="phone-head"><strong>Mon parcours</strong></header>
+<div class="phone-body"><div class="progress-card"><h2>Les bases de la justesse</h2><p>2 leçons sur 5</p><progress value="2" max="5" aria-label="Progression du chapitre"></progress></div>
+<ol class="path"><li><span class="node" aria-hidden="true">✓</span><span><strong>Écouter la hauteur</strong><small>Terminée</small></span></li><li><span class="node" aria-hidden="true">✓</span><span><strong>Retrouver une note</strong><small>Terminée</small></span></li><li aria-current="step"><span class="node" aria-hidden="true">♫</span><span><strong>Tenir une note</strong><small>À reprendre</small></span></li><li><span class="node" aria-hidden="true">4</span><span><strong>Chanter trois notes</strong><small>À venir</small></span></li><li><span class="node" aria-hidden="true">5</span><span><strong>Enchaîner un motif</strong><small>À venir</small></span></li></ol>
+<div class="actions"><button class="primary" data-go="guided">Reprendre · Tenir une note</button></div></div>
+<nav class="nav" data-nav="parcours" aria-label="Navigation Parcours"></nav></section>
+<section class="phone" id="guided" data-state="idle" aria-label="Leçon guidée">
+<header class="phone-head"><strong>Tenir une note</strong><button data-end hidden>Terminer</button></header>
+<div class="phone-body"><div class="stage"><img class="mascot" src="../wireframes/assets/melody_lvl1_idle.svg" alt="" width="128" height="128"></div>
+<div class="coach"><h2>Garde la note deux secondes</h2><p data-message>Écoute Melody, puis fredonne sur « mou ».</p></div>
+<div class="tip" data-tip>Étape 3 sur 5 · Justesse</div>
+<div class="actions"><button class="primary" data-start>Démarrer la leçon</button><div class="live-status" role="status" hidden></div><div data-mic-slot hidden></div><button class="text" data-replay hidden>Réécouter</button></div></div>
+<nav class="nav" data-nav="parcours" aria-label="Navigation Leçon"></nav></section>
+</main>
+<dialog id="settings"><form method="dialog"><h2>Réglages</h2><p>Les préférences audio et de mouvement se règlent ici dans l’application.</p><button class="text">Fermer</button></form></dialog>
+<script>
+const art='../wireframes/assets/melody_lvl1_idle.svg';
+const successArt='../wireframes/assets/melody_lvl1_success.svg';
+const mic='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1m-7 8v3m-3 0h6"/><path class="slash" d="M3 3l18 18"/></svg>';
+const icons={live:'<path d="M3 12h3l3-6 4 12 3-6h5"/>',parcours:'<path d="M5 18h10a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h10"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="6" r="2"/>',settings:'<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="white"/><circle cx="15" cy="12" r="2" fill="white"/><circle cx="9" cy="18" r="2" fill="white"/>'};
+document.querySelectorAll('[data-nav]').forEach(nav=>{nav.innerHTML=Object.entries({live:'Live',parcours:'Parcours',settings:'Réglages'}).map(([key,label])=>`<button data-go="${key}" ${nav.dataset.nav===key?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${icons[key]}</svg>${label}</button>`).join('')});
+const sessions=[document.querySelector('#live'),document.querySelector('#guided')];
+const timers=new Map();
+function state(p,s){
+ clearTimeout(timers.get(p)); p.dataset.state=s;
+ const active=s==='on'||s==='off'||s==='example';
+ p.querySelector('[data-end]').hidden=!active;
+ p.querySelector('[data-start]').hidden=active;
+ const status=p.querySelector('.live-status'), slot=p.querySelector('[data-mic-slot]');
+ status.hidden=!active;slot.hidden=!active;
+ if(!slot.firstChild){slot.innerHTML=`<button class="mic" data-toggle aria-label="Micro" aria-pressed="false" aria-describedby="${p.id}-mic">${mic}</button><div class="mic-label" id="${p.id}-mic"></div>`;slot.style.textAlign='center';slot.querySelector('button').style.margin='0 auto'}
+ slot.querySelector('button').setAttribute('aria-pressed',String(s==='on'||s==='example'));
+ slot.querySelector('.mic-label').textContent=s==='off'?'Activer le micro':'Couper le micro';
+ status.innerHTML=s==='example'?'Melody joue l’exemple':s==='off'?'Micro coupé':s==='on'?'Melody écoute <span class="wave" aria-hidden="true"><i></i><i></i><i></i></span>':'';
+ if(p.id==='guided')p.querySelector('[data-replay]').hidden=!active;
+}
+function example(p){
+ const resume=p.dataset.state!=='off';
+ state(p,'example');
+ if(!resume){p.querySelector('[data-toggle]').setAttribute('aria-pressed','false');p.querySelector('.mic-label').textContent='Activer le micro';}
+ p.querySelector('[data-tip]').textContent='Écoute la note de référence';
+ timers.set(p,setTimeout(()=>{
+  state(p,resume?'on':'off');
+  p.querySelector('[data-tip]').textContent=resume?'À toi · Fredonne sur « mou »':'Micro coupé · Réactive-le quand tu es prêt';
+ },700));
+}
+sessions.forEach(p=>state(p,'idle'));
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');
+ if(!b)return;
+ const p=b.closest('.phone');
+ if(b.dataset.go==='settings'){document.querySelector('#settings').showModal();return}
+ if(b.dataset.go){sessions.forEach(x=>{if(x!==document.getElementById(b.dataset.go)&&['on','off','example'].includes(x.dataset.state))state(x,'off')});document.querySelector('.gallery').dataset.view=b.dataset.go;const next=document.getElementById(b.dataset.go);if(b.dataset.go==='guided'&&next.dataset.state==='idle'){state(next,'on');example(next)}next.querySelector('header').setAttribute('tabindex','-1');next.querySelector('header').focus();return}
+ if(b.hasAttribute('data-start')){p.querySelector('.mascot').src=art;state(p,'on');if(p.id==='guided')example(p);else p.querySelector('[data-message]').textContent='Je t’écoute. Parle ou chante quand tu veux.';return}
+ if(b.hasAttribute('data-toggle')){const on=p.dataset.state==='off'||p.dataset.state==='example'&&b.getAttribute('aria-pressed')==='false';state(p,on?'on':'off');if(p.id==='guided')p.querySelector('[data-tip]').textContent=on?'À toi · Fredonne sur « mou »':'Micro coupé · Reprends quand tu veux';return}
+ if(b.hasAttribute('data-replay')){if(p.dataset.state!=='example')example(p);return}
+ if(b.hasAttribute('data-end')){state(p,'idle');if(p.id==='guided'){p.querySelector('.mascot').src=successArt;p.querySelector('[data-tip]').textContent='Bilan simulé · Note tenue deux secondes';p.querySelector('[data-start]').textContent='Réessayer la leçon'}else p.querySelector('[data-message]').textContent='Live terminé. Tu peux reprendre quand tu veux.'}
+});
+</script></body></html>
