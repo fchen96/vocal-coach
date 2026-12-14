@@ -1,3 +1,4 @@
+import './monitoring.js';
 import './screens/lagon-mascot.js';
 import {illustration, stages} from './assets.js';
 import {questions, levelFromAnswers} from './content/diagnostic.js';

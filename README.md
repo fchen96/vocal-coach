@@ -45,3 +45,25 @@ Dans le Studio, les six poses du niveau actif sont préparées avant chaque tran
 Le Studio ouvre la conversation ou un premier essai. Le diagnostic reste accessible depuis le Parcours et les Réglages. Le navigateur demande l’accès au micro au premier usage si nécessaire, puis l’application réutilise la piste déjà autorisée entre les prises et la dictée. En cas d’incident, la conversation propose le clavier et l’exercice propose une pratique à l’oreille. Le Profil suit la série et les engagements en jours ou en séances.
 
 Lagon Bubble utilise le GLB animé dans le Studio et les grands visuels. Les illustrations WebP d’origine servent de repli pendant le chargement ou si WebGL est indisponible. Le portrait reste utilisé dans les messages.
+
+## Développement et vérification
+
+Utiliser Node.js 24 et npm. Exécuter `npm ci` puis `npm run dev`. La version statique sans compilation reste utilisable, sans télémétrie.
+GitHub Actions exécute sur chaque push et pull request les mêmes contrôles que cette commande locale.
+
+```sh
+npm run lint && npm run format:check && npm test && npm run build
+npm run preview
+```
+
+ESLint contrôle les sources applicatives. Pour limiter les changements dans les fichiers historiques, Prettier cible les configurations, les tests, le profil et la télémétrie. Utiliser `npm run format` pour les formater.
+
+## Cloudflare Pages
+
+Connecter le dépôt GitHub à Pages. Sélectionner la racine du dépôt, la branche de production `main`, la commande `npm run build`, le répertoire publié `dist` et la variable `NODE_VERSION=24`. Tester d’abord une prévisualisation HTTPS sur mobile. Contrôler le Studio, le Profil, le Parcours, la mascotte, l’installation et le microphone. Le dossier design reste hors du build.
+
+Le stockage local est propre à chaque origine. Sur le même domaine, Melody relit le profil v1 et écrit les leçons terminées ou passées sous forme d’identifiants dans v2 à la sauvegarde suivante. La clé v1 reste intacte. Ne jamais renuméroter les identifiants ou modifier la correspondance historique dans src/profile.js. Un retour à la version précédente ne montrera que la progression v1. Avant de déplacer les utilisateurs vers un nouveau domaine, prévoir un transfert des profils depuis l’ancienne adresse.
+
+## Sentry facultatif
+
+Sans DSN, le build de production omet le SDK. Pour activer les erreurs navigateur, copier .env.example vers .env.local en développement ou définir VITE_SENTRY_DSN dans le contexte Pages souhaité puis reconstruire. Les variables VITE_ sont publiques. Ne jamais y placer de secret. Le filtre conserve les types d’erreur et les positions dans le code compilé. Aucun replay ni traçage de performances configuré. Vérifier la confidentialité du projet Sentry et tester en prévisualisation avec une erreur synthétique avant activation. Pour désactiver, retirer le DSN et reconstruire.
