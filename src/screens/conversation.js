@@ -1,3 +1,4 @@
+import { coachReview } from '../history.js';
 import { Microphone } from '../audio/microphone.js';
 import { canSpeak, speak, stopVoice } from '../audio/voice.js';
 import { illustration, portrait } from '../assets.js';
@@ -6,7 +7,7 @@ import { firstNote, objectives } from '../content/first-note.js';
 import { saveProfile } from '../profile.js';
 import { animateMascot } from './mascot-motion.js';
 
-const greeting = 'Salut, moi c’est Melody ! On commence par un exercice de chant. Tu veux travailler ta justesse, ton souffle ou une petite mélodie ?';
+const greeting = 'Salut, moi c’est Melody ! On commence par un exercice de chant. Tu veux travailler ta justesse, ton souffle ou une petite mélodie ? Tu peux aussi demander « Mon bilan ».';
 const avatar = `<img class="chat-avatar" src="${portrait(0)}" alt="">`;
 
 export function showConversation(root, profile, thread, choose, greet) {
@@ -99,12 +100,13 @@ export function showConversation(root, profile, thread, choose, greet) {
     const text = value.trim().slice(0,400);
     if (!text) return;
     const normalized = text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const wantsReview = /bilan|progres|historique|dernier essai|mes resultats/.test(normalized);
     proposal = /melodi|trois|chanson|morceau/.test(normalized) ? 'chanson'
       : /souffle|confiance|aisance/.test(normalized) ? 'confiance'
       : /tenue|tenir|stabili/.test(normalized) ? 'justesse' : '';
     thread.proposal = proposal;
     const exercise = objectives[proposal] ?? firstNote;
-    const response = `Je te propose « ${exercise.title} ». ${exercise.instruction} Tu peux écouter l’exemple, puis enregistrer ton essai.`;
+    const response = wantsReview ? coachReview(profile.sessions) : `Je te propose « ${exercise.title} ». ${exercise.instruction} Tu peux écouter l’exemple, puis analyser ton essai.`;
     suggestion?.remove();
     thread.messages.push({text, mine: true}, {text: response, mine: false});
     message(text, true);
@@ -140,8 +142,8 @@ export function showConversation(root, profile, thread, choose, greet) {
     if (activation) { end(); status('Micro coupé'); return; }
     if (recognition) { recognition.stop(); return; }
     stopVoice();
-    if (!recognitionType) {
-      status('Dictée indisponible dans ce navigateur. Tu peux répondre par écrit.', true);
+    if (!recognitionType || !('processLocally' in recognitionType.prototype)) {
+      status('Dictée locale indisponible dans ce navigateur. Tu peux répondre par écrit.', true);
       openText();
       return;
     }
@@ -159,6 +161,7 @@ export function showConversation(root, profile, thread, choose, greet) {
       const engine = new recognitionType();
       recognition = engine;
       let transcript = '', failed = false;
+      engine.processLocally = true;
       engine.lang = 'fr-FR';
       engine.interimResults = true;
       engine.onstart = () => {

@@ -1,6 +1,7 @@
 import { commitGoal, goalCount, practiceWeek, streak } from '../activity.js';
 import { illustration } from '../assets.js';
 import { icon } from '../icons.js';
+import { showHistory } from '../history.js';
 import { saveProfile } from '../profile.js';
 
 const dayName = new Intl.DateTimeFormat('fr-FR', {weekday:'short'});
@@ -44,9 +45,14 @@ export function showProfile(root, profile, lessonsDone) {
           ${profile.goalWins ? badge(profile.goalWins + (profile.goalWins === 1 ? ' objectif atteint' : ' objectifs atteints'), 'trophy') : ''}
         </div>` : '<p>Ta première réussite s’affichera après une leçon ou un engagement.</p>'}
       </section>
+      <section class="surface"><h2>Mon bilan vocal</h2>
+        <p id="review"></p><p>Mesures locales uniquement. Aucun audio conservé.</p>
+        <button class="button secondary" id="export-history" type="button">Télécharger mes bilans (.txt)</button>
+      </section>
       <section class="surface"><h2>Mes préférences</h2><p>Voix, tempo et rythme de pratique.</p>
         ${link('reglages', 'Ouvrir les réglages', 'settings')}</section>
     </div>`;
+  showHistory(root, profile.sessions);
   if (typeof profile.name === 'string' && profile.name) root.querySelector('#profile-title').textContent = 'Profil de ' + profile.name;
 }
 

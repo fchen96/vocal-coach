@@ -122,8 +122,7 @@ div.path-node .node-dot { background: #EFF4EF; color: var(--muted); }
 .note-micro[data-mic=idle] .note-micro-status { color: var(--incident); }
 .take-clock { font-weight: 800; font-variant-numeric: tabular-nums; }
 #take-actions { display: grid; gap: 8px; }
-.take-player:not(:empty) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; background: var(--foam); padding: 10px; border-radius: 13px; margin-top: 12px; }
-.take-player audio { max-width: 100%; }
+.voice-report:not(:empty) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; background: var(--foam); padding: 10px; border-radius: 13px; margin-top: 12px; }
 @media (max-width: 920px) {
   .coach-hero { padding-left: 20px; }
   .studio-direct { grid-template-columns: auto minmax(0,1fr); gap: 10px; }
