@@ -1,3 +1,5 @@
+import { stages } from './assets.js';
+import { nextLesson } from './progress.js';
 import { lessonsByLevel } from './content/lessons.js';
 import { firstNote, objectives } from './content/first-note.js';
 
@@ -62,26 +64,73 @@ export function coachReview(sessions) {
   );
 }
 
+// Retain the latest supported request only. An offer never updates lesson progress.
+export function rememberOffer(profile, goal) {
+  if (Object.hasOwn(objectives, goal)) profile.lastOffer = goal;
+}
+
+export function journeySummary(profile) {
+  const { level, progress, lastOffer, voiceGoal } = profile;
+  const lines = [];
+  if (objectives[voiceGoal]?.label) lines.push('Objectif choisi — ' + objectives[voiceGoal].label + '.');
+  if (objectives[lastOffer]?.title) {
+    const offer = objectives[lastOffer];
+    lines.push('Dernier besoin évoqué — ' + offer.label + '. Melody a proposé « ' + offer.title + ' ».');
+  }
+  if (level == null) lines.push('Niveau à déterminer avec le diagnostic.');
+  else {
+    const next = nextLesson(profile, level);
+    lines.push(
+      stages[level].name +
+        ' · ' +
+        progress[level].length +
+        '/' +
+        lessonsByLevel[level].length +
+        ' leçons terminées.',
+    );
+    lines.push(
+      next ? 'Prochaine étape — ' + next.title + '.' : 'Toutes les leçons de ce niveau sont terminées.',
+    );
+  }
+  return lines.join(' ');
+}
+
+export function personalReview(profile) {
+  return journeySummary(profile) + ' ' + coachReview(profile.sessions);
+}
+
 export function historyText(sessions) {
   return sessions
-    .filter((s) => s.report)
-    .map(
-      (s) =>
+    .filter((s) => titles.has(s.exercise))
+    .map((s) => {
+      const goal = objectives[s.exercise]?.label;
+      const label = (goal ? goal + ' · ' : '') + titles.get(s.exercise);
+      return (
         new Date(s.at).toISOString() +
         ' · ' +
-        (titles.get(s.exercise) ?? 'Exercice') +
+        label +
         ' · ' +
-        describe(s.report),
-    )
+        (s.report ? describe(s.report) : 'Pratique sans mesure vocale.')
+      );
+    })
     .join('\n');
 }
 
-export function showHistory(root, sessions) {
-  root.querySelector('#review').textContent = coachReview(sessions);
+export function exportText(profile) {
+  const completed = lessonsByLevel.flatMap((lessons, level) => {
+    const done = lessons.filter((l) => profile.progress[level].includes(l.index));
+    return done.length
+      ? [stages[level].name + ' — Leçons terminées : ' + done.map((l) => l.title).join(', ') + '.']
+      : [];
+  });
+  return [journeySummary(profile), ...completed, historyText(profile.sessions)].filter(Boolean).join('\n');
+}
+
+export function showHistory(root, profile) {
+  root.querySelector('#review').textContent = personalReview(profile);
   const button = root.querySelector('#export-history');
-  button.hidden = !sessions.some((s) => s.report);
   button.onclick = () => {
-    const file = new Blob([historyText(sessions)], { type: 'text/plain;charset=utf-8' });
+    const file = new Blob([exportText(profile)], { type: 'text/plain;charset=utf-8' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(file);
     link.download = 'melody-bilans.txt';

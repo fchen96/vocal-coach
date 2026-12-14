@@ -1,4 +1,4 @@
-import { coachReview } from '../history.js';
+import { personalReview, rememberOffer } from '../history.js';
 import { Microphone } from '../audio/microphone.js';
 import { canSpeak, speak, stopVoice } from '../audio/voice.js';
 import { illustration, portrait } from '../assets.js';
@@ -100,13 +100,17 @@ export function showConversation(root, profile, thread, choose, greet) {
     const text = value.trim().slice(0,400);
     if (!text) return;
     const normalized = text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    const wantsReview = /bilan|progres|historique|dernier essai|mes resultats/.test(normalized);
-    proposal = /melodi|trois|chanson|morceau/.test(normalized) ? 'chanson'
+    const wantsReview = /bilan|mes progres|ai.je progresse|historique|dernier essai|mes resultats|mon parcours|mon niveau|plus juste que/.test(normalized);
+    proposal = wantsReview ? profile.lastOffer || profile.voiceGoal || '' : /melodi|trois|chanson|morceau/.test(normalized) ? 'chanson'
       : /souffle|confiance|aisance/.test(normalized) ? 'confiance'
-      : /tenue|tenir|stabili/.test(normalized) ? 'justesse' : '';
+      : /justesse|juste|tenue|tenir|stabili/.test(normalized) ? 'justesse' : '';
+    if (!wantsReview && proposal) {
+      rememberOffer(profile, proposal);
+      saveProfile(profile);
+    }
     thread.proposal = proposal;
     const exercise = objectives[proposal] ?? firstNote;
-    const response = wantsReview ? coachReview(profile.sessions) : `Je te propose « ${exercise.title} ». ${exercise.instruction} Tu peux écouter l’exemple, puis analyser ton essai.`;
+    const response = wantsReview ? personalReview(profile) : `Je te propose « ${exercise.title} ». ${exercise.instruction} Tu peux écouter l’exemple, puis analyser ton essai.`;
     suggestion?.remove();
     thread.messages.push({text, mine: true}, {text: response, mine: false});
     message(text, true);

@@ -46,13 +46,13 @@ export function showProfile(root, profile, lessonsDone) {
         </div>` : '<p>Ta première réussite s’affichera après une leçon ou un engagement.</p>'}
       </section>
       <section class="surface"><h2>Mon bilan vocal</h2>
-        <p id="review"></p><p>Mesures locales uniquement. Aucun audio conservé.</p>
+        <p id="review"></p><p>Besoins, conseils et parcours sur cet appareil. Aucun audio conservé.</p>
         <button class="button secondary" id="export-history" type="button">Télécharger mes bilans (.txt)</button>
       </section>
       <section class="surface"><h2>Mes préférences</h2><p>Voix, tempo et rythme de pratique.</p>
         ${link('reglages', 'Ouvrir les réglages', 'settings')}</section>
     </div>`;
-  showHistory(root, profile.sessions);
+  showHistory(root, profile);
   if (typeof profile.name === 'string' && profile.name) root.querySelector('#profile-title').textContent = 'Profil de ' + profile.name;
 }
 
