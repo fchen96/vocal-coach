@@ -14,67 +14,68 @@ const mascot = `<div class="entry-art" aria-hidden="true">
     <path d="M275 193q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9Z"/>
   </svg>
 </div>`
-const guest = '<button type="button" data-entry="guest">Essayer en invité</button>'
+import {profileId,exists} from './settings.js'
 
-export function entry(view, onEnter, initial = 'landing') {
-  view.className = 'entry'
-  let returning = initial === 'login'
-
-  function show(step) {
-    const home = step === 'landing'
-    const verify = step === 'code'
-    const email = returning ? 'lou@example.com' : 'alex@example.com'
-    view.innerHTML = `<div class="entry-shell" data-step="${step}">
+export function entry(view,onEnter,initial='landing'){
+  view.className='entry'
+  let value=''
+  function show(step){
+    const landing=step==='landing', login=step==='login'
+    view.innerHTML=`<div class="entry-shell" data-step="${step}">
       <div class="entry-bar">
-        ${home ? logo : `<button data-entry="back">${arrowRight} Retour</button>`}
-        ${home ? '<button data-entry="login">Déjà membre ?</button>' : logo}
+        ${landing?logo:'<button data-entry="back">'+arrowRight+' Retour</button>'}
+        ${landing?'<button data-entry="login">Se connecter</button>':logo}
       </div>
       <div class="entry-body">
         ${mascot}
-        ${home ? `<div class="entry-copy">
+        ${landing?`<div class="entry-copy">
           <h1 tabindex="-1">Chante avec<br><span>confiance.</span></h1>
-          <p>Entraîne ta voix à ton rythme avec des exercices guidés et des conseils de chant.</p>
-          <button class="primary" data-entry="signup">Démarrer ${arrowRight}</button>
-          ${guest}
-        </div>` : `<form autocomplete="off" novalidate>
-          <span class="entry-demo">Démonstration</span>
-          <h1 tabindex="-1">${verify ? 'Entre le code' : returning ? 'Se connecter' : 'Créer un compte'}</h1>
-          ${verify ? `<p>Code de démonstration pour ${email}</p>
-            <strong>284 631</strong>
-            <label for="entry-code">Code à 6 chiffres</label>
-            <input id="entry-code" inputmode="numeric" placeholder="000 000" maxlength="7" aria-describedby="entry-error">
-            <small id="entry-error" role="alert"></small>` : `<p>${returning ? 'Retrouve le parcours de Lou' : 'Découvre ton premier exercice'} avec un compte fictif. Aucun e-mail ne sera envoyé.</p>
-            <label for="entry-email">Adresse e-mail fictive</label>
-            <input id="entry-email" type="email" readonly value="${email}">`}
-          <button class="primary" data-entry="continue">${verify ? (returning ? 'Se connecter' : 'Créer mon compte') : 'Afficher le code'} ${arrowRight}</button>
-          ${verify ? '' : guest}
+          <p>Écoute Melody, essaie à ton rythme et reprends ta leçon quand tu veux.</p>
+          <button class="primary" data-entry="signup">Chanter une leçon ${arrowRight}</button>
+          <button data-entry="guest">Explorer le studio</button>
+        </div>`:`<form novalidate>
+          <h1 tabindex="-1">${login?'Retrouve ton studio':'Crée ton profil'}</h1>
+          <p>${login?'Utilise la même adresse que lors de ta première visite sur cet appareil.':'Garde ta progression dans ce navigateur pour reprendre ta prochaine leçon.'}</p>
+          <label for="entry-email">Adresse e-mail</label>
+          <input type="email" id="entry-email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="254" required aria-describedby="entry-help entry-error">
+          <small id="entry-error" role="alert"></small>
+          <small id="entry-help">Profil local, sans vérification d’identité. Aucun e-mail envoyé. Toute personne connaissant ton adresse sur cet appareil peut ouvrir ce profil.</small>
+          <button class="primary" type="submit">${login?'Se connecter':'Créer mon profil'} ${arrowRight}</button>
+          <button type="button" data-entry="${login?'signup':'login'}">${login?'Créer un profil':'J’ai déjà un profil'}</button>
+          <button type="button" data-entry="guest">Continuer en invité</button>
         </form>`}
-      </div>
-    </div>`
-    view.scrollTop = 0
-    view.querySelector(verify ? 'input' : 'h1').focus({preventScroll:true})
-    view.querySelectorAll('button:not(.primary),[data-entry="signup"]').forEach(button => {
-      button.onclick = () => {
-        const action = button.dataset.entry
-        if (action === 'guest') return onEnter('guest')
-        if (action === 'back') return show(verify ? (returning ? 'login' : 'signup') : 'landing')
-        returning = action === 'login'
-        show(action)
-      }
+      </div></div>`
+    view.scrollTop=0
+    view.querySelector('h1').focus({preventScroll:true})
+    const input=view.querySelector('input')
+    view.querySelectorAll('[data-entry]').forEach(b=>b.onclick=()=>{
+      if(input)value=input.value
+      const action=b.dataset.entry
+      if(action==='guest')return onEnter('guest')
+      show(action==='back'?'landing':action)
     })
-    if (!home) view.querySelector('form').onsubmit = event => {
-      event.preventDefault()
-      if (!verify) return show('code')
-      const input = view.querySelector('#entry-code')
-      if (input.value.replace(/\s/g, '') !== '284631') {
-        input.setAttribute('aria-invalid', 'true')
-        view.querySelector('#entry-error').textContent = 'Code incorrect. Recopie les 6 chiffres affichés.'
-        input.select()
-        return
-      }
-      onEnter(returning ? 'returning' : 'new')
+    if(!input)return
+    input.value=value
+    const form=view.querySelector('form')
+    function error(text){
+      view.querySelector('#entry-error').textContent=text
+      input.setAttribute('aria-invalid','true')
+      input.focus()
+    }
+    input.oninput=()=>{input.removeAttribute('aria-invalid');view.querySelector('#entry-error').textContent=''}
+    form.onsubmit=async e=>{
+      e.preventDefault()
+      if(!input.validity.valid||!input.value.split('@')[1]?.includes('.'))return error('Saisis une adresse complète avec un @ et un nom de domaine.')
+      const email=input.value
+      try{
+        const id=await profileId(email)
+        if(!form.isConnected||input.value!==email)return
+        const known=exists(id)
+        if(login&&!known)return error('Aucun profil trouvé dans ce navigateur. Tu peux créer un profil avec cette adresse.')
+        if(!login&&known)return error('Ce profil existe déjà sur cet appareil. Choisis « J’ai déjà un profil ».')
+        onEnter(id)
+      }catch{error('Le stockage local est indisponible. Essaie en invité.')}
     }
   }
-
   show(initial)
 }

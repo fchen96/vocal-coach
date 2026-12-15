@@ -39,7 +39,7 @@ article.entry .entry-art {
   width: min(80cqi, clamp(158px, 35dvh, 360px));
   aspect-ratio: 1;
   isolation: auto;
-  mix-blend-mode: multiply;
+  isolation: isolate;
 }
 article.entry .entry-art img, article.entry .entry-art svg {
   position: absolute;
@@ -79,7 +79,7 @@ article.entry form label {text-align: left; font-size: 14px; font-weight: 600}
 article.entry form input {width: 100%; color: var(--text); cursor: text; border: 1px solid var(--border); min-height: 52px}
 article.entry form input:read-only {color: var(--muted); cursor: default}
 article.entry form strong {font: 800 28px J; color: var(--accent); letter-spacing: .12em; margin-bottom: 12px}
-article.entry form small {color: var(--danger); text-align: left; margin: 0}
+article.entry form #entry-error {color: var(--danger); text-align: left; margin: 0}
 article.entry form small:empty {display: none}
 article.entry form button.primary {margin-top: 14px}
 @container entry (min-width: 800px) {
@@ -92,3 +92,12 @@ article.entry form button.primary {margin-top: 14px}
   article.entry .entry-copy p {margin-inline: 0; max-width: 410px; text-wrap: pretty; margin-top: 24px}
   article.entry .entry-copy button {width: min(100%, 350px); margin-inline: 0}
 }
+
+article.entry .entry-art::before{inset:0;background:white;box-shadow:0 0 0 12px #fff8,0 0 0 24px #fff4}
+article.entry .entry-art img{border-radius:50%}
+article.entry form #entry-help{font-size:13px;line-height:1.45;text-align:left;margin:0}
+article.entry form [data-entry=guest]{margin:0 auto}
+article.entry form input[aria-invalid=true]{border-color:var(--danger)}
+article.entry form button[type=button]{padding-block:6px;min-height:44px}
+@media(max-height:740px) and (max-width:799px){article.entry .entry-shell:not([data-step="landing"]) .entry-art{display:none}}
+article.entry form input{border-color:var(--muted)}

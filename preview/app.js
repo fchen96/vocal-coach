@@ -48,44 +48,57 @@ function connect(id){
 function logout(){clear();account(null);section=0;connect(null)}
 function home(){
  topic=next()
- const started=prefs.last!=null||prefs.done.length>0,finished=prefs.done.length===9
+ const started=prefs.inProgress===topic,finished=prefs.done.length===9,review=prefs.done.includes(topic)
  view.className='studio'
- view.innerHTML=`<div class="top"><b>melody<span>.</span></b>${button(icon('flame')+streak()+' j · '+weekly()+'/'+prefs.goal+' séances','days()','streak')}</div>
+ view.innerHTML=`<div class="top"><b>melody<span>.</span></b>${button(icon('flame')+streak()+(streak()>1?' jours':' jour')+' · Ma régularité','days()','streak')}</div>
  <div class="scene"><div class="art"><img alt="Melody" src="${mascot(0)}"><lagon-mascot pose="idle"></lagon-mascot></div>
- <div aria-live="polite"><h1>On chante ensemble en live ?</h1><p>${finished?'Toutes les leçons sont terminées. On révise ?':started?'On reprend là où tu en étais.':'Je te guide à la voix, à ton rythme.'}</p></div></div>
- <footer>${button(icon('route')+'<span><small>'+detail(topic)+'</small><b>'+labels[topic]+'</b></span>'+icon('chevron'),'plan()','lesson')}
- ${button(icon('mic')+(finished?'Rejouer la leçon':started?'Reprendre en live':'Démarrer en live'),'start()','primary')}
+ <div aria-live="polite"><h1>On chante ensemble en live ?</h1><p>${finished?'Toutes les leçons sont terminées. On révise ?':started?'On reprend là où tu en étais.':review?'On revoit cette leçon ensemble ?':prefs.done.length?'Ta prochaine leçon est prête.':'Je te guide à la voix, à ton rythme.'}</p></div></div>
+ <footer>${button(icon('route')+'<span><small>'+detail(topic)+'</small><b>'+labels[topic]+'</b></span><span class=open-plan>Parcours</span>'+icon('chevron'),'plan()','lesson')}
+ ${button(icon('mic')+(review?'Rejouer la leçon':started?'Reprendre en live':'Démarrer en live'),'start()','primary')}
  <small>Le micro s’active au démarrage.</small></footer>`
 }
 function plan(){
  view.className='plan';view.scrollTop=0
- view.innerHTML=button(icon('back')+'Studio','page()')+'<h1>Mon parcours</h1><p>'+prefs.done.length+' leçons sur 9 · '+levels[prefs.level]+'</p>'+themes.map((name,i)=>'<h2>'+name+'</h2>'+labels.slice(i*3,i*3+3).map((text,j)=>{
+ view.innerHTML=button(icon('back')+'Studio','page()')+'<h1>Mon parcours</h1><p>'+prefs.done.length+' / 9 · '+levels[prefs.level]+'</p><p>Choisis ta leçon. Tu la démarreras dans le Studio.</p>'+themes.map((name,i)=>'<h2>'+name+'</h2>'+labels.slice(i*3,i*3+3).map((text,j)=>{
  const k=i*3+j
- return button(icon(prefs.done.includes(k)?'check':'note')+'<span>'+text+'</span>'+(k===topic?'<small>En cours</small>':'')+icon('chevron'),'pick('+k+')','row '+(topic===k?'current':''))
+ const done=prefs.done.includes(k)
+ const status=k===topic?(done?'À revoir':prefs.inProgress===k?'En cours':'Sélectionnée'):done?'Terminée':''
+ return button(icon(prefs.done.includes(k)?'check':'note')+'<span>'+text+'</span>'+(status?'<small class=state>'+status+'</small>':'')+icon('chevron'),'pick('+k+')','row '+(topic===k?'current':''))
  }).join('')).join('')
 }
-function pick(i){prefs.last=i;save();page()}
+function pick(i){prefs.last=i;save();page();$('footer .primary').focus({preventScroll:true})}
 function days(){
  view.className='days';view.scrollTop=0
  const n=streak(),date=new Date(),start=(date.getDay()+6)%7
- view.innerHTML=button(icon('back')+'Studio','page()')+'<h1>Ma régularité</h1><div class="award">'+icon('flame')+'<h2>'+n+' jour'+(n>1?'s':'')+' de suite</h2><p>Une connexion par jour suffit pour garder ta série.</p></div><h2>Mes connexions</h2><div class=week>'+['L','M','M','J','V','S','D'].map((l,i)=>'<div>'+l+'<b class="'+(prefs.days.includes(localDay(i-start))?'marked':'')+'">'+new Date(date.getFullYear(),date.getMonth(),date.getDate()+i-start).getDate()+'</b></div>').join('')+'</div><h2>Mon objectif de la semaine</h2><progress max="'+prefs.goal+'" value="'+weekly()+'"></progress><p>'+weekly()+' / '+prefs.goal+' séances terminées</p><p>'+ (weekly()>=prefs.goal?'Objectif atteint !':'Une séance compte après un exercice réalisé en live.')+'</p>'
+ const stamp=i=>new Date(date.getFullYear(),date.getMonth(),date.getDate()+i-start)
+ const range=new Intl.DateTimeFormat('fr-FR',{day:'numeric',month:'long',year:'numeric'}).formatRange(stamp(0),stamp(6))
+ view.innerHTML=button(icon('back')+'Studio','page()')+'<h1>Ma régularité</h1><div class="award">'+icon('flame')+'<h2>'+n+' jour'+(n>1?'s':'')+' de suite</h2><p>Une connexion par jour suffit pour garder ta série.</p></div><h2>Mes connexions</h2><p>'+range+'</p><div class=week aria-label="Connexions de la semaine">'+['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'].map((l,i)=>'<div>'+l+'<b aria-label="'+new Date(date.getFullYear(),date.getMonth(),date.getDate()+i-start).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})+(prefs.days.includes(localDay(i-start))?', visite enregistrée':'')+'" class="'+(prefs.days.includes(localDay(i-start))?'marked':'')+'">'+new Date(date.getFullYear(),date.getMonth(),date.getDate()+i-start).getDate()+'</b></div>').join('')+'</div><h2>Mon objectif de la semaine</h2><progress max="'+prefs.goal+'" value="'+weekly()+'"></progress><p>'+weekly()+' / '+prefs.goal+' séances terminées</p><p>'+ (weekly()>=prefs.goal?'Objectif atteint !':'Une séance compte après un exercice réalisé en live.')+'</p>'
 }
 function pose(v,title,msg){
+ const state=$('#live-status')
+ if(state)state.textContent=simulation?'Écoute seule':muted?'Micro coupé':v==='loading'?'Accès micro':v==='error'?'Micro indisponible':v==='speaking'?'Melody parle':(topic===3||topic===4)&&phase==='exercise'?'Respiration':'Micro actif'
+ if(state)state.classList.toggle('off',muted||simulation||v==='error')
+ const wave=$('.wave')
+ if(wave)wave.style.removeProperty('--sound')
  $('.art').dataset.pose=v;$('lagon-mascot').setAttribute('pose',v);$('.art img').src=mascot(0,v);$('h1').textContent=title;$('p').textContent=msg
 }
 function controls(){
  const toggle=$('.toggle')
  if(!toggle){
- $('footer').innerHTML='<div class=wave aria-hidden=true>'+[8,14,24,12,32,18,28,12,16,8].map(h=>'<i style="height:'+h+'px"></i>').join('')+'</div>'+button('','mute()','toggle primary')+button('Terminer la séance','finish()','end')
+ $('footer').innerHTML='<div class=wave aria-hidden=true>'+[8,14,24,12,32,18,28,12,16,8].map(h=>'<i style="height:'+h+'px"></i>').join('')+'</div>'+button('','mute()','toggle primary')+'<button class=retry hidden onclick="retry()">Refaire un essai</button>'+button('Quitter la séance','finish()','end')+'<button class=discard hidden onclick="page()">Quitter sans valider</button>'
  }
  const b=$('.toggle')
  b.innerHTML=icon(muted?'mic':'micOff')+(muted?'Reprendre le live':'Couper le micro')
  $('.wave').classList.toggle('quiet',muted)
+ $('.retry').hidden=muted||phase!=='feedback'||simulation
+ $('.end').textContent=simulation?'Retour au Studio':completed?([3,4].includes(topic)?'J’ai terminé · Voir le bilan':'Terminer et voir le bilan'):'Quitter sans valider'
+ $('.discard').hidden=!muted||!completed||simulation
+ $('.end').classList.toggle('ready',completed&&!simulation)
 }
 async function start(sim=false){
- clear();topic=next();prefs.last=topic;save()
+ clear();topic=next();view.scrollTop=0;simulation=sim;muted=false
  nav.hidden=true;view.classList.add('session')
- $('.top').innerHTML=button(icon('back')+'Studio','finish()')+'<small>'+detail(topic)+'</small>'
+ $('.top').innerHTML='<small>'+detail(topic)+'</small><strong id=live-status role=status></strong>'
  pose('loading','Un instant…','Activation du micro')
  $('footer').innerHTML=button('Annuler','page()')
  simulation=sim;completed=false;muted=false;slow=false;phase='exercise'
@@ -98,6 +111,7 @@ async function start(sim=false){
  if(epoch!==id||document.hidden){m.getTracks().forEach(t=>t.stop());return}
  stream=m
  }
+ if(!sim){prefs.last=topic;prefs.inProgress=topic;save()}
  active=true;controls();$('.toggle').focus({preventScroll:true});turn()
  }catch{
  if(epoch!==id)return
@@ -161,6 +175,7 @@ async function micTest(){
  }catch{if(epoch===id){clear();bar.value=0;btn.textContent='Réessayer';status.textContent='Micro indisponible. Vérifie les autorisations du site.'}}
 }
 function turn(prefix=[]){
+ controls()
  const id=++epoch
  const asking=phase==='feedback'
  const breath=topic===3||topic===4
@@ -179,9 +194,13 @@ function turn(prefix=[]){
  tone();job=setTimeout(()=>listen(id,false),[2,7].includes(topic)?1850:800)
  })
 }
-function feedback(){completed=true;phase='feedback';turn()}
+function feedback(){completed=true;phase='feedback';controls();turn()}
+function retry(){
+ if(!active||muted)return
+ stop();ctx=new AudioContext();ctx.resume();phase='exercise';controls();$('.toggle').focus({preventScroll:true});turn()
+}
 function listen(id,asking){
- pose('idle',asking?'Je t’écoute':'À toi de chanter',asking?(prefs.dictate&&Recognition?'« Encore », « plus doucement » ou « terminer ».':'Dis « encore » pour refaire un essai ou termine la séance.'):lines[topic])
+ pose('idle',asking?'Je t’écoute':'À toi de chanter',asking?(prefs.dictate&&Recognition?'« Encore », « plus doucement » ou « terminer ».':'Fais un son pour recommencer ou termine la séance.'):lines[topic])
  if(simulation){job=setTimeout(()=>asking?finish():feedback(),3500);return}
  function repeat(prefix=[]){phase='exercise';turn(prefix)}
  if(asking&&prefs.dictate&&Recognition){
@@ -203,22 +222,26 @@ function listen(id,asking){
  function check(){
  if(epoch!==id)return
  a.getFloatTimeDomainData(data)
- if(Math.sqrt(data.reduce((s,v)=>s+v*v,0)/data.length)>.018){count++;last=Date.now()}
- if(count>=4&&Date.now()-last>gaps[prefs.gap]){src.disconnect();asking?repeat():feedback();return}
+ const rms=Math.sqrt(data.reduce((s,v)=>s+v*v,0)/data.length)
+ const wave=$('.wave')
+ if(wave)wave.style.setProperty('--sound',Math.min(7,1+rms*40))
+ if(rms>.018){if(Date.now()-last>170)count=0;count++;last=Date.now()}
+ if(count>=(asking?4:8)&&Date.now()-last>gaps[prefs.gap]){src.disconnect();asking?repeat():feedback();return}
  job=setTimeout(check,60)
  }
  check()
  }
 }
 function finish(){
- if(!active||!completed||simulation)return page()
+ if(!active)return
+ if(!completed||simulation)return page()
  clear();visit()
  if(!prefs.done.includes(topic))prefs.done.push(topic)
  prefs.dates.push(Date.now())
  const pending=labels.map((_,i)=>(topic+1+i)%9).find(i=>!prefs.done.includes(i))
- prefs.last=pending??null;save()
+ prefs.inProgress=null;prefs.last=pending??null;save()
  nav.hidden=false;view.className='result';view.scrollTop=0
- view.innerHTML='<img src="'+mascot(0,'success')+'" alt="Melody"><small>'+detail(topic)+'</small><h1>Leçon terminée !</h1><p>'+labels[topic]+' · '+prefs.done.length+' / 9</p><div class=award>'+icon('target')+'<b>'+weekly()+' / '+prefs.goal+' séances cette semaine</b></div>'+(pending!=null?'<p>À suivre · '+labels[pending]+'</p>'+button('Leçon suivante','nextLive()','primary'):'<p>Tu as terminé les trois thèmes !</p>')+button('Retour au Studio','page()')
+ view.innerHTML='<img src="'+mascot(0,'success')+'" alt="Melody"><small>'+detail(topic)+'</small><h1>Leçon terminée !</h1><p>'+labels[topic]+' · '+prefs.done.length+' / 9</p><div class=award>'+icon('target')+'<b>'+weekly()+' / '+prefs.goal+' séances cette semaine</b></div>'+(pending!=null?'<p>À suivre · '+labels[pending]+'</p>'+button(icon('mic')+'Démarrer la suite en live','nextLive()','primary')+'<small>Le micro se réactivera.</small>':'<p>Tu as terminé les trois thèmes !</p>')+button('Retour au Studio','page()')
 }
 function nextLive(){page();start()}
 function change(i){
@@ -226,7 +249,7 @@ function change(i){
  d.innerHTML='<h2 id=confirmTitle>Passer au niveau '+levels[i]+' ?</h2><p>Ton parcours recommencera à la première leçon de ce niveau. Ta série et tes séances seront conservées.</p>'+button('Garder mon niveau','this.parentElement.close()')+button('Confirmer','confirmLevel('+i+')','primary')
  d.showModal()
 }
-function confirmLevel(i){$('dialog').close();prefs.level=i;prefs.last=null;prefs.done=[];save();page(2,1)}
+function confirmLevel(i){$('dialog').close();prefs.level=i;prefs.inProgress=null;prefs.last=null;prefs.done=[];save();page(2,1)}
 function askErase(){
  const d=$('dialog')
  d.innerHTML='<h2 id=confirmTitle>Réinitialiser ce profil ?</h2><p>Tes réglages, tes séances et ta série sur cet appareil seront effacés.</p>'+button('Annuler','this.parentElement.close()')+button('Confirmer','erase()','primary')
@@ -237,9 +260,9 @@ function setPreference(k,value){
  prefs[k]=value;display();save();page(2,section)
  view.scrollTop=top;view.querySelectorAll('button')[idx]?.focus({preventScroll:true})
 }
-Object.assign(window,{page,days,plan,pick,logout,start,mute,finish,nextLive,change,confirmLevel,askErase,erase:()=>{$('dialog').close();account(user,true);page()},micTest,coach:n=>{stop();say([n],epoch)},selectPref:setPreference,flip:k=>setPreference(k,!prefs[k])})
+Object.assign(window,{page,days,plan,pick,retry,logout,start,mute,finish,nextLive,change,confirmLevel,askErase,erase:()=>{$('dialog').close();account(user,true);page()},micTest,coach:n=>{stop();say([n],epoch)},selectPref:setPreference,flip:k=>setPreference(k,!prefs[k])})
 document.onvisibilitychange=()=>{
- if(!document.hidden){visit();return}
+ if(!document.hidden){const newDay=user&&!prefs.days.includes(localDay());visit();if(newDay&&view.className==='studio')page();return}
  if(testing)micTest()
  else if(active&&!muted)mute()
  else if(!active&&view.classList.contains('session'))page()
