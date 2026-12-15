@@ -1,0 +1,94 @@
+article.entry {
+  container: entry / inline-size;
+  background: radial-gradient(ellipse at 60% 22%, #d7f6ec, transparent 53%), var(--page);
+  padding: 0;
+  overflow: auto;
+  height: 100dvh;
+  display: block;
+}
+article.entry .entry-shell {
+  width: min(100%, 1240px);
+  margin: auto;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: max(14px, env(safe-area-inset-top)) clamp(18px, 6cqi, 68px) max(16px, env(safe-area-inset-bottom));
+}
+article.entry .entry-bar, article.entry .entry-logo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+article.entry .entry-logo {font: 800 clamp(24px, 7cqi, 34px) J; letter-spacing: -.06em}
+article.entry .entry-logo svg {width: 1em; height: 1em; margin-right: .25em; color: var(--accent)}
+article.entry button {min-height: 44px; font-size: 15px; border-radius: 16px}
+article.entry [data-entry="login"] {border: 1px solid #08736340; background: #ffffff80; font-size: 14px}
+article.entry [data-entry="login"]:hover {background: var(--surface)}
+article.entry [data-entry="back"] {padding-inline: 0 12px}
+article.entry [data-entry="back"] svg {transform: rotate(180deg)}
+article.entry .entry-body {
+  margin-block: auto;
+  display: grid;
+  justify-items: center;
+  align-items: center;
+  text-align: center;
+  padding-block: 14px;
+}
+article.entry .entry-art {
+  position: relative;
+  width: min(80cqi, clamp(158px, 35dvh, 360px));
+  aspect-ratio: 1;
+  isolation: auto;
+  mix-blend-mode: multiply;
+}
+article.entry .entry-art img, article.entry .entry-art svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--accent);
+}
+article.entry .entry-art::before {
+  content: "";
+  position: absolute;
+  inset: 5%;
+  border-radius: 50%;
+  border: 1px solid #b1e6d9;
+  box-shadow: 0 0 0 12px #dff8ef80, 0 0 0 24px #dff8ef44;
+}
+article.entry .entry-copy {width: min(100%, 400px)}
+article.entry h1 {font: 800 clamp(38px, 12cqi, 58px)/1.06 J; letter-spacing: -.055em; margin: 10px 0; outline: none}
+article.entry p {font: 400 clamp(15px,4cqi,18px)/1.55 I; text-wrap: balance; margin: 14px auto clamp(20px, 3.6dvh, 36px)}
+article.entry button.primary {font-size: 17px; min-height: 56px; gap: 12px; box-shadow: 0 6px 16px #0352471a}
+article.entry [data-entry="guest"] {margin: 8px auto 0}
+article.entry .entry-shell:not([data-step="landing"]) .entry-art {width: min(17dvh, 150px)}
+article.entry form {
+  width: min(100%, 412px);
+  flex-direction: column;
+  align-items: stretch;
+  padding: clamp(18px, 5cqi, 34px);
+  border-radius: 26px;
+  box-shadow: var(--shadow);
+  margin-top: 12px;
+  gap: 8px;
+}
+article.entry .entry-demo {font: 700 14px I}
+article.entry form h1 {font-size: clamp(26px,7cqi,34px); margin: 4px 0}
+article.entry form p {font-size: 15px; margin: 0 0 10px; overflow-wrap: anywhere}
+article.entry form label {text-align: left; font-size: 14px; font-weight: 600}
+article.entry form input {width: 100%; color: var(--text); cursor: text; border: 1px solid var(--border); min-height: 52px}
+article.entry form input:read-only {color: var(--muted); cursor: default}
+article.entry form strong {font: 800 28px J; color: var(--accent); letter-spacing: .12em; margin-bottom: 12px}
+article.entry form small {color: var(--danger); text-align: left; margin: 0}
+article.entry form small:empty {display: none}
+article.entry form button.primary {margin-top: 14px}
+@container entry (min-width: 800px) {
+  article.entry .entry-shell {padding-block: 28px}
+  article.entry .entry-body {grid-template-columns: 1fr 1.1fr; gap: 4cqi; padding-block: 48px}
+  article.entry .entry-shell .entry-body .entry-art,
+  article.entry .entry-shell:not([data-step="landing"]) .entry-body .entry-art {grid-area: 1 / 2; width: 100%}
+  article.entry .entry-copy {text-align: left; justify-self: start; width: 100%}
+  article.entry .entry-copy h1 {font-size: clamp(56px, 6.6cqi, 86px)}
+  article.entry .entry-copy p {margin-inline: 0; max-width: 410px; text-wrap: pretty; margin-top: 24px}
+  article.entry .entry-copy button {width: min(100%, 350px); margin-inline: 0}
+}

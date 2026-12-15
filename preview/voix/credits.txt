@@ -1,0 +1,5 @@
+Répliques synthétisées pour Melody avec Piper et le modèle fr_FR-siwis-medium de rhasspy/piper-voices.
+Corpus SIWIS French Speech Synthesis Database, Université d’Édimbourg, https://datashare.is.ed.ac.uk/handle/10283/2353
+CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+Modèle et fiche https://huggingface.co/rhasspy/piper-voices/tree/main/fr/fr_FR/siwis/medium
+Adaptation des textes, génération et encodage MP3 pour la maquette.

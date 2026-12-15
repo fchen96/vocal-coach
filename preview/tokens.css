@@ -1,0 +1,6 @@
+:root{
+--lagoon-700:#087363;--lagoon-800:#05594D;--lagoon-900:#03453C;--mint-50:#E7F7F1;--ink-900:#172B39;--ink-600:#526371;--ink-200:#D7E3DE;--ivory:#F8FAF5;--white:#FFFFFF;--night:#0B0E14;--coral:#FF7B54;--gold:#F59E0B;--berry:#A7314D;--amber:#925300;--forest:#147346;--pearl:#EBF0FC;--lilac:#F2ECF9;
+--page:var(--ivory);--surface:var(--white);--text:var(--ink-900);--muted:var(--ink-600);--border:var(--ink-200);--accent:var(--lagoon-700);--soft:var(--mint-50);--on-action:var(--white);--focus:var(--lagoon-700);--danger:var(--berry);--success:var(--forest);--warning:var(--amber);
+--button-bg:var(--accent);--button-hover:var(--lagoon-800);--button-pressed:var(--lagoon-900);--button-fg:var(--on-action);--chat-own:var(--soft);--record-active:var(--danger);
+--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-6:24px;--space-8:32px;--space-12:48px;--radius-sm:8px;--radius-md:16px;--radius-lg:24px;--pill:999px;--target:48px;--hero:224px;--avatar:40px;--speed:160ms;--shadow:0 8px 24px #172B3914;
+}
