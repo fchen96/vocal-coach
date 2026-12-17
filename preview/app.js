@@ -1,3 +1,6 @@
+import {pitchHz} from '../src/audio/pitch.js'
+import {startAnalysis} from '../src/audio/analysis.js'
+import {describe} from '../src/history.js'
 import {entry} from './entry.js'
 import {settings,prefs,user,account,load,save,visit,display,localDay,weekly,rates,gaps} from './settings.js'
 import {icon} from '../src/icons.js'
@@ -7,9 +10,11 @@ import {lines} from './voix/lines.js'
 const $=s=>document.querySelector(s), view=$('article'),nav=$('nav')
 const levels=['Débutant','Confirmé','Pro'], themes=['Justesse','Souffle','Expression']
 const labels=['Retrouver une note','Tenir une note','Monter trois notes','Relâcher les épaules','Doser son souffle','Chanter sur « ou »','Chanter doucement','Nuancer une phrase','Finir en douceur']
-const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition
+const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition
+const Recognition=SpeechRecognition && 'processLocally' in SpeechRecognition.prototype ? SpeechRecognition : null
+const voicePath=document.documentElement.hasAttribute('data-preview')?'./voix/':'./preview/voix/'
 let ctx,stream,recognition,job,epoch=0,testing=false,voice=true,active=false,section=0,scroll=0
-let topic,muted,completed,simulation,phase,slow
+let topic,muted,completed,simulation,phase,slow,report
 const button=(txt,fn,cls='')=>'<button class="'+cls+'" onclick="'+fn+'">'+txt+'</button>'
 const row=(ic,title,sub,fn)=>button(icon(ic)+'<span>'+title+'<small>'+sub+'</small></span>'+icon('chevron'),fn,'row')
 const detail=k=>themes[Math.floor(k/3)]+' · Leçon '+(k%3+1)+' sur 3'
@@ -27,7 +32,7 @@ function stop(){
  epoch++;clearTimeout(job);recognition?.abort();recognition=null;ctx?.close();ctx=null
 }
 function clear(){
- stop();stream?.getTracks().forEach(t=>t.stop());stream=null;testing=false;active=false
+ stop();releaseMicrophone();testing=false;active=false
 }
 function page(n=0,depth=0){
  const previous=section
@@ -85,7 +90,7 @@ function pose(v,title,msg){
 function controls(){
  const toggle=$('.toggle')
  if(!toggle){
- $('footer').innerHTML='<div class=wave aria-hidden=true>'+[8,14,24,12,32,18,28,12,16,8].map(h=>'<i style="height:'+h+'px"></i>').join('')+'</div>'+button('','mute()','toggle primary')+'<button class=retry hidden onclick="retry()">Refaire un essai</button>'+button('Quitter la séance','finish()','end')+'<button class=discard hidden onclick="page()">Quitter sans valider</button>'
+ $('footer').innerHTML='<div class=wave aria-hidden=true>'+[8,14,24,12,32,18,28,12,16,8].map(h=>'<i style="height:'+h+'px"></i>').join('')+'</div>'+button('','toggleMicrophone()','toggle primary')+'<button class=retry hidden onclick="retry()">Refaire un essai</button>'+button('Quitter la séance','finish()','end')+'<button class=discard hidden onclick="page()">Quitter sans valider</button>'
  }
  const b=$('.toggle')
  b.innerHTML=icon(muted?'mic':'micOff')+(muted?'Reprendre le live':'Couper le micro')
@@ -101,7 +106,7 @@ async function start(sim=false){
  $('.top').innerHTML='<small>'+detail(topic)+'</small><strong id=live-status role=status></strong>'
  pose('loading','Un instant…','Activation du micro')
  $('footer').innerHTML=button('Annuler','page()')
- simulation=sim;completed=false;muted=false;slow=false;phase='exercise'
+ simulation=sim;completed=false;report=null;muted=false;slow=false;phase='exercise'
  const id=epoch
  try{
  ctx=new AudioContext();await ctx.resume()
@@ -119,10 +124,42 @@ async function start(sim=false){
  $('footer').innerHTML=button('Réessayer','start()','primary')+button('Écouter sans valider','start(true)')+button('Retour au Studio','page()')
  }
 }
+function releaseMicrophone(){
+ stream?.getTracks().forEach(track=>track.stop())
+ stream=null
+}
 function mute(){
- muted=!muted;stop();stream?.getTracks().forEach(t=>t.enabled=!muted);controls()
- if(muted)pose('muted','Micro coupé','Ta leçon reste ouverte. Reprends quand tu veux.')
- else{ctx=new AudioContext();ctx.resume();turn()}
+ muted=true
+ stop()
+ releaseMicrophone()
+ controls()
+ pose('muted','Micro coupé','Ta leçon reste ouverte. Reprends quand tu veux.')
+}
+async function resume(){
+ if(!active||!muted)return
+ stop()
+ const id=epoch
+ $('.toggle').textContent='Annuler la reprise'
+ try{
+  ctx=new AudioContext()
+  await ctx.resume()
+  if(id!==epoch)return
+  if(!simulation){
+   const microphone=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true}})
+   if(id!==epoch||document.hidden){microphone.getTracks().forEach(track=>track.stop());return}
+   stream=microphone
+  }
+  muted=false
+  turn()
+ }catch{
+  if(id!==epoch)return
+  mute()
+  pose('error','Micro indisponible','Vérifie les autorisations du navigateur et réessaie.')
+ }
+}
+function toggleMicrophone(){
+ if(!muted||ctx)return mute()
+ void resume()
 }
 const buffers=new Map()
 async function say(indices,id,after=()=>{}){
@@ -131,7 +168,7 @@ async function say(indices,id,after=()=>{}){
  try{
  await ac.resume()
  for(const n of indices){
- if(!buffers.has(n))buffers.set(n,fetch('voix/'+n+'.mp3').then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b)))
+ if(!buffers.has(n))buffers.set(n,fetch(voicePath+n+'.mp3').then(r=>{if(!r.ok)throw Error('Consigne indisponible');return r.arrayBuffer()}).then(b=>ac.decodeAudioData(b)))
  const audio=await buffers.get(n)
  if(epoch!=id||ctx!==ac)return
  const node=ac.createBufferSource();node.buffer=audio;node.playbackRate.value=slow?.85:rates[prefs.rate];node.connect(ac.destination)
@@ -177,6 +214,7 @@ async function micTest(){
 function turn(prefix=[]){
  controls()
  const id=++epoch
+ recognition?.abort();recognition=null
  const asking=phase==='feedback'
  const breath=topic===3||topic===4
  const parts=asking?[13+topic,...(prefs.dictate&&Recognition?[27]:[])]:[...prefix,topic,...(prefs.level&&!breath?[20+prefs.level]:[])]
@@ -204,7 +242,7 @@ function listen(id,asking){
  if(simulation){job=setTimeout(()=>asking?finish():feedback(),3500);return}
  function repeat(prefix=[]){phase='exercise';turn(prefix)}
  if(asking&&prefs.dictate&&Recognition){
- recognition=new Recognition();recognition.lang='fr-FR'
+ recognition=new Recognition();recognition.lang='fr-FR';recognition.processLocally=true
  recognition.onresult=e=>{
  if(id!==epoch)return
  const q=e.results[0][0].transcript.toLowerCase()
@@ -213,20 +251,24 @@ function listen(id,asking){
  repeat(/encore|recommenc/.test(q)?[]:[28])
  }
  recognition.onend=()=>{if(id===epoch){$('p').textContent='Fais un son pour recommencer.';detect()}}
- try{recognition.start();return}catch{}
+ try{recognition.start();return}catch{recognition=null}
  }
  detect()
  function detect(){
- const a=ctx.createAnalyser(),src=ctx.createMediaStreamSource(stream);src.connect(a);const data=new Float32Array(1024)
+ const a=ctx.createAnalyser(),src=ctx.createMediaStreamSource(stream);src.connect(a);const data=new Float32Array(4096)
+ a.fftSize=data.length
  let count=0,last=0
+ const analysis=asking?null:startAnalysis([2,7].includes(topic)?null:220)
  function check(){
  if(epoch!==id)return
  a.getFloatTimeDomainData(data)
  const rms=Math.sqrt(data.reduce((s,v)=>s+v*v,0)/data.length)
  const wave=$('.wave')
  if(wave)wave.style.setProperty('--sound',Math.min(7,1+rms*40))
- if(rms>.018){if(Date.now()-last>170)count=0;count++;last=Date.now()}
- if(count>=(asking?4:8)&&Date.now()-last>gaps[prefs.gap]){src.disconnect();asking?repeat():feedback();return}
+ const hz=!asking&&rms>.018?pitchHz(data,ctx.sampleRate):null
+ if(asking?rms>.018:hz){if(Date.now()-last>170)count=0;count++;last=Date.now()}
+ analysis?.sample(hz,performance.now())
+ if(count>=(asking?4:8)&&Date.now()-last>gaps[prefs.gap]){src.disconnect();if(asking)repeat();else{report=analysis.finish();feedback()}return}
  job=setTimeout(check,60)
  }
  check()
@@ -237,11 +279,16 @@ function finish(){
  if(!completed||simulation)return page()
  clear();visit()
  if(!prefs.done.includes(topic))prefs.done.push(topic)
- prefs.dates.push(Date.now())
+ const finishedAt=Date.now()
+ prefs.dates.push(finishedAt)
+ if(report)(prefs.reports??=[]).push({lesson:topic,at:finishedAt,report})
  const pending=labels.map((_,i)=>(topic+1+i)%9).find(i=>!prefs.done.includes(i))
  prefs.inProgress=null;prefs.last=pending??null;save()
  nav.hidden=false;view.className='result';view.scrollTop=0
  view.innerHTML='<img src="'+mascot(0,'success')+'" alt="Melody"><small>'+detail(topic)+'</small><h1>Leçon terminée !</h1><p>'+labels[topic]+' · '+prefs.done.length+' / 9</p><div class=award>'+icon('target')+'<b>'+weekly()+' / '+prefs.goal+' séances cette semaine</b></div>'+(pending!=null?'<p>À suivre · '+labels[pending]+'</p>'+button(icon('mic')+'Démarrer la suite en live','nextLive()','primary')+'<small>Le micro se réactivera.</small>':'<p>Tu as terminé les trois thèmes !</p>')+button('Retour au Studio','page()')
+ if(report){const summary=document.createElement('p');summary.textContent=describe(report);view.querySelector('.award').after(summary)}
+ view.querySelector('h1').tabIndex=-1
+ view.querySelector('h1').focus({preventScroll:true})
 }
 function nextLive(){page();start()}
 function change(i){
@@ -260,11 +307,11 @@ function setPreference(k,value){
  prefs[k]=value;display();save();page(2,section)
  view.scrollTop=top;view.querySelectorAll('button')[idx]?.focus({preventScroll:true})
 }
-Object.assign(window,{page,days,plan,pick,retry,logout,start,mute,finish,nextLive,change,confirmLevel,askErase,erase:()=>{$('dialog').close();account(user,true);page()},micTest,coach:n=>{stop();say([n],epoch)},selectPref:setPreference,flip:k=>setPreference(k,!prefs[k])})
+Object.assign(window,{page,days,plan,pick,retry,logout,start,toggleMicrophone,finish,nextLive,change,confirmLevel,askErase,erase:()=>{$('dialog').close();account(user,true);page()},micTest,coach:n=>{stop();say([n],epoch)},selectPref:setPreference,flip:k=>setPreference(k,!prefs[k])})
 document.onvisibilitychange=()=>{
  if(!document.hidden){const newDay=user&&!prefs.days.includes(localDay());visit();if(newDay&&view.className==='studio')page();return}
  if(testing)micTest()
- else if(active&&!muted)mute()
+ else if(active)mute()
  else if(!active&&view.classList.contains('session'))page()
  else if(!active)stop()
 }

@@ -4,6 +4,10 @@
 
 Dans Safari sur iPhone, choisir **Partager → Sur l’écran d’accueil → Ajouter**. Le portrait Lagon Bubble au micro sur fond bleu nuit sert d’icône.
 
+La V9 est servie à la racine. Elle partage son implémentation et ses profils locaux avec [la prévisualisation](https://fchen96.github.io/vocal-coach/preview/). [L’audit V8/V9](https://fchen96.github.io/vocal-coach/design/wireframes/v9/) décrit les parcours et les vérifications. Le lien [Ancien parcours](https://fchen96.github.io/vocal-coach/classique.html) permet de retrouver les leçons, bilans et progrès précédents. Les neuf exercices V9 ont leur propre progression.
+
+La V9 analyse localement les hauteurs entendues dans les exercices chantés et conserve les compteurs du bilan après confirmation. Les exercices respiratoires guidés nécessitent une confirmation explicite. L’export des réglages inclut les bilans mesurés. La dictée française locale dépend du navigateur. Les boutons restent utilisables.
+
 ## Lancer le projet
 
 Servir ce dossier avec `python3 -m http.server 8000`, puis ouvrir `http://localhost:8000`. Sur téléphone, utiliser l’adresse HTTPS de GitHub Pages pour accéder au microphone.

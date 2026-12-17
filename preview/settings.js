@@ -11,10 +11,11 @@ export function localDay(offset=0){
 }
 export function account(id,reset=false){
  user=id
- if(!id){try{localStorage.removeItem(store+'session')}catch{};return}
- const fresh={level:0,goal:3,voice:true,rate:1,gap:1,dictate:false,still:false,large:false,done:[],dates:[],last:null,days:[]}
+ if(!id){try{localStorage.removeItem(store+'session')}catch{/* Stockage indisponible. */};return}
+ const fresh={level:0,goal:3,voice:true,rate:1,gap:1,dictate:false,still:false,large:false,done:[],dates:[],last:null,days:[],inProgress:null,reports:[]}
  let previous
- try{previous=JSON.parse(localStorage.getItem(store+id))}catch{}
+ try{previous=JSON.parse(localStorage.getItem(store+id))}catch{/* Stockage indisponible. */}
+ for(const key of Object.keys(prefs))delete prefs[key]
  Object.assign(prefs,fresh,reset?{}:previous)
  visit();display()
 }
@@ -62,14 +63,14 @@ export function settings(id,{profile,levels,row,recognition,done}){
  if(id===4)html+='<section>'+toggle('Consignes vocales','voice','Les consignes restent visibles à l’écran.')+'</section>'+(prefs.voice?group('Débit',choices('rate',speeds))+btn(icon('sound')+'Écouter Melody','coach(25)','primary'):'')
  if(id===5)html+='<p>Parle ou chante pour vérifier le niveau sonore. Ce test ne conserve aucun son.</p><div class=meter><meter min=0 max=1 value=0 aria-label="Niveau du micro"></meter><p role=status id=signal>Micro inactif</p>'+btn('Tester mon micro','micTest()','primary')+'</div>'+group('Pause avant la réponse de Melody',choices('gap',pauses,['0,7 seconde','1 seconde','1,6 seconde']))+'<p>Une pause longue te laisse le temps de respirer entre deux notes.</p>'
  if(id===6)html+='<section>'+toggle('Texte agrandi','large')+toggle('Limiter les animations','still','Les préférences de ton appareil sont également respectées.')+'</section>'
- if(id===7)html+='<p>Ce profil de démonstration garde tes préférences et ta progression dans ce navigateur. Melody ne conserve aucun enregistrement du direct.</p><section>'+btn(icon('download')+'Exporter ma progression','downloadProgress()','item')+btn(icon('replay')+'Réinitialiser ce profil','askErase()','item danger')+'</section><p>La reconnaissance vocale facultative peut transmettre tes commandes au service vocal du navigateur.</p>'
- if(id===8)html+=[['Comment quitter sans valider ?','Avant un essai, touche Quitter sans valider. Après un essai, coupe le micro pour retrouver cette option.'],['Où est mon parcours ?','Dans le Studio, touche la carte de la leçon pour ouvrir ton plan. Le prochain exercice est sélectionné automatiquement.'],['Comment fonctionne ma série ?','Ouvre Melody chaque jour. Une seule visite compte par jour. Tes séances de chant ont leur propre compteur. Les séances terminées comptent séparément.'],['Comment utiliser le micro ?','Autorise le micro dans ton navigateur. Sur iPhone, ouvre le lien dans Safari si le navigateur intégré bloque le micro. Tu peux tester le son dans Micro et écoute.'],['Comment Melody répond-elle ?','Les conseils sont scénarisés. Melody détecte le son et les pauses, sans évaluer ta justesse. Active les commandes vocales pour demander un nouvel essai, ralentir ou terminer.']].map(([q,b])=>'<details><summary>'+q+'</summary><p>'+b+'</p></details>').join('')+'<a href="voix/credits.txt">Crédits de la voix</a>'
- if(id===9)html+='<p>Après un essai, dis « encore », « plus doucement » ou « terminer ». Ton navigateur peut transmettre ces commandes à son service vocal.</p>'+(recognition?'<section>'+toggle('Commandes vocales','dictate')+'</section>':'<p>Cette fonction est indisponible sur ce navigateur.</p>')+'<p>Sans cette option, un son suivi de silence relance l’exercice.</p>'
+ if(id===7)html+='<p>Ce profil local garde tes préférences et ta progression dans ce navigateur. Melody ne conserve aucun enregistrement du direct.</p><section>'+btn(icon('download')+'Exporter ma progression','downloadProgress()','item')+btn(icon('replay')+'Réinitialiser ce profil','askErase()','item danger')+'</section><p>Les commandes vocales exigent la dictée locale du français.</p>'
+ if(id===8)html+=[['Comment quitter sans valider ?','Avant un essai, touche Quitter sans valider. Après un essai, coupe le micro pour retrouver cette option.'],['Où est mon parcours ?','Dans le Studio, touche la carte de la leçon pour ouvrir ton plan. Le prochain exercice est sélectionné automatiquement.'],['Comment fonctionne ma série ?','Ouvre Melody chaque jour. Une seule visite compte par jour. Tes séances de chant ont leur propre compteur. Les séances terminées comptent séparément.'],['Comment utiliser le micro ?','Autorise le micro dans ton navigateur. Sur iPhone, ouvre le lien dans Safari si le navigateur intégré bloque le micro. Tu peux tester le son dans Micro et écoute.'],['Comment Melody répond-elle ?','Les conseils sont scénarisés. Melody analyse les hauteurs sur cet appareil et mesure la justesse sur les exercices à note unique. Active les commandes vocales pour demander un nouvel essai, ralentir ou terminer.']].map(([q,b])=>'<details><summary>'+q+'</summary><p>'+b+'</p></details>').join('')+'<a href="'+(document.documentElement.hasAttribute('data-preview')?'./voix/':'./preview/voix/')+'credits.txt">Crédits de la voix</a>'
+ if(id===9)html+='<p>Après un essai, dis « encore », « plus doucement » ou « terminer ». Le traitement se fait sur cet appareil.</p>'+(recognition?'<section>'+toggle('Commandes vocales','dictate')+'</section>':'<p>Cette fonction est indisponible sur ce navigateur.</p>')+'<p>Sans cette option, un son suivi de silence relance l’exercice.</p>'
  view.innerHTML=html+(document.body.dataset.temporary?'<p role=status>Stockage indisponible. Tes choix restent actifs sur cette page.</p>':'')
 }
 window.downloadProgress=()=>{
  const link=document.createElement('a')
- link.href=URL.createObjectURL(new Blob([JSON.stringify({niveau:['Débutant','Confirmé','Pro'][prefs.level],objectif:prefs.goal,lecons:prefs.done.map(i=>i+1),seances:prefs.dates.map(t=>new Date(t).toISOString())},null,2)],{type:'application/json'}))
+ link.href=URL.createObjectURL(new Blob([JSON.stringify({niveau:['Débutant','Confirmé','Pro'][prefs.level],objectif:prefs.goal,bilans:prefs.reports,lecons:prefs.done.map(i=>i+1),seances:prefs.dates.map(t=>new Date(t).toISOString())},null,2)],{type:'application/json'}))
  link.download='ma-pratique-melody.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),10000)
 }
 
