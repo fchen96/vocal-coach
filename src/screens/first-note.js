@@ -1,5 +1,6 @@
 import {StudioAudio} from '../audio/studio.js';
-import {recordTake, showTake} from '../audio/take.js';
+import {startAnalysis, relativeCents} from '../audio/analysis.js';
+import {describe} from '../history.js';
 import {illustration} from '../assets.js';
 import {icon} from '../icons.js';
 import {outcomes} from '../content/first-note.js';
@@ -13,7 +14,7 @@ export function startFirstNote(root, {level, exercise, ear = false, returnTo = '
   const measuresPitch = exercise.notes.length === 1;
   let screen = 'listen', reference = 'medium', listened = false, playing = false, disposed = false;
   let epoch = 0, playbackEnd, micState = 'muted', lastResult, stableSince, samples = [];
-  let setPose, feedbackText, capture, take, disposeTake, clock, startedAt;
+  let setPose, feedbackText, capture, report, clock, startedAt;
   let incidentMessage;
   const pick = selector => root.querySelector(selector);
   const control = (label, id, type, glyph) => `<button class="button ${type}" id="${id}" type="button">${glyph ? icon(glyph) : ''}<span>${label}</span></button>`;
@@ -22,7 +23,6 @@ export function startFirstNote(root, {level, exercise, ear = false, returnTo = '
     epoch++;
     clearTimeout(playbackEnd);
     clearInterval(clock);
-    capture?.stop();
     capture = null;
     playing = false;
     audio.stop();
@@ -38,8 +38,7 @@ export function startFirstNote(root, {level, exercise, ear = false, returnTo = '
 
   function view(next) {
     stopAudio();
-    disposeTake?.();
-    take = null;
+    report = null;
     screen = next;
     micState = 'muted';
     const steps = next === 'listen' ? 1 : 2;
@@ -55,9 +54,9 @@ export function startFirstNote(root, {level, exercise, ear = false, returnTo = '
           <div class="note-meter-band" aria-hidden="true"><span>Zone cible</span><i hidden></i></div>
           <div class="note-feedback" role="status"></div>
         </div>` : ''}
-        <div class="take-player"></div>
+        <div class="voice-report"></div>
         ${measuresPitch ? control(reference === 'lower' ? 'Reprendre la note initiale' : 'Essayer une note plus grave', 'lower', 'subtle') : ''}`,
-        control('Enregistrer ma voix','mic','primary','mic') + control('S’exercer à l’oreille', 'by-ear', 'subtle') + '<div id="take-actions" hidden>' +
+        control('Analyser ma voix','mic','primary','mic') + control('S’exercer à l’oreille', 'by-ear', 'subtle') + '<div id="take-actions" hidden>' +
         control('Terminer l’essai', 'finish', 'primary', 'next') + control('Recommencer', 'retry', 'secondary', 'replay') + '</div>'],
       denied: ['Le micro est indisponible', incidentMessage,
         '<p class="note-incident">Tu peux aussi poursuivre l’exercice à l’oreille.</p>',
@@ -91,9 +90,9 @@ export function startFirstNote(root, {level, exercise, ear = false, returnTo = '
       view('listen');
     });
     bind('finish', () => {
-      if (screen === 'ear' ? !listened || playing : !take) return;
+      if (screen === 'ear' ? !listened || playing : !report) return;
       stopAudio();
-      onFinish(screen === 'ear' ? 'ear' : measuresPitch ? lastResult ?? 'silence' : 'recorded', take);
+      onFinish(screen === 'ear' ? 'ear' : measuresPitch ? lastResult ?? 'silence' : report.v >= 5 ? 'analyzed' : 'silence', report);
     });
     if (next === 'practice') updateMicrophone(micState);
     updateReferenceButtons();
@@ -153,21 +152,20 @@ export function startFirstNote(root, {level, exercise, ear = false, returnTo = '
     if (!status || !mic) return;
     block.dataset.mic = mode;
     const entries = {
-      muted: ['Micro coupé', 'Enregistrer ma voix', 'mic'],
+      muted: ['Micro coupé', 'Analyser ma voix', 'mic'],
       loading: ['Activation du micro…', 'Annuler', 'stop'],
-      idle: ['Enregistrement en cours', 'Arrêter l’enregistrement', 'stop'],
-      stopping: ['Préparation de ta prise…', 'Enregistrement en cours de préparation', 'stop'],
-      ready: ['Enregistrement prêt à écouter', 'Enregistrer ma voix', 'mic']
+      idle: ['Analyse en cours', 'Arrêter l’analyse', 'stop'],
+      ready: ['Analyse terminée', 'Analyser ma voix', 'mic']
     };
     const [label, action, glyph] = entries[mode];
     status.textContent = label;
     mic.innerHTML = icon(glyph) + '<span>' + action + '</span>';
-    mic.disabled = mode === 'stopping';
+    mic.disabled = false;
     if (pick('#by-ear')) pick('#by-ear').hidden = !['muted','loading'].includes(mode);
     mic.hidden = mode === 'ready';
     mic.classList.toggle('danger', mode === 'idle');
     if (pick('#lower')) pick('#lower').hidden = mode !== 'muted';
-    setPose(['stopping','ready'].includes(mode) ? 'idle' : mode);
+    setPose(mode === 'ready' ? 'idle' : mode);
   }
 
   function signal(label, glyph, kind = 'neutral', cents = null) {
@@ -191,8 +189,7 @@ export function startFirstNote(root, {level, exercise, ear = false, returnTo = '
       signal('Je n’entends pas encore ta note.', 'info');
       return;
     }
-    const distance = Math.log2(hz / references[reference]);
-    samples.push((distance - Math.round(distance)) * 1200);
+    samples.push(relativeCents(hz, references[reference]));
     if (samples.length < 5) return;
     const cents = [...samples].sort((a,b) => a-b)[2];
     samples.shift();
@@ -211,12 +208,15 @@ export function startFirstNote(root, {level, exercise, ear = false, returnTo = '
   async function toggleMicrophone(retry = false) {
     if (micState === 'idle') {
       clearInterval(clock);
-      updateMicrophone('stopping');
-      capture?.stop();
+      report = capture.finish();
+      stopAudio();
+      pick('.voice-report').textContent = describe(report);
+      updateMicrophone('ready');
+      pick('#take-actions').hidden = false;
+      pick('#finish').focus({preventScroll:true});
       return;
     }
     if (micState === 'loading') { stopAudio(); updateMicrophone('muted'); return; }
-    if (micState === 'stopping') return;
     if (screen !== 'practice') view('practice');
     const version = ++epoch;
     samples = [];
@@ -224,12 +224,14 @@ export function startFirstNote(root, {level, exercise, ear = false, returnTo = '
     lastResult = undefined;
     updateMicrophone('loading');
     try {
-      if (!window.MediaRecorder) throw new Error('Enregistreur indisponible');
-      const stream = await audio.listen(measuresPitch ? sample : null, () => {
+      const stream = await audio.listen((hz, now) => {
+        capture?.sample(hz, now);
+        if (measuresPitch) sample(hz, now);
+      }, () => {
         if (!disposed && version === epoch) { incidentMessage = 'Le micro s’est déconnecté. Rebranche-le puis réessaie.'; view('denied'); }
       }, {retry});
       if (disposed || version !== epoch || !stream) return;
-      capture = recordTake(stream);
+      capture = startAnalysis(measuresPitch ? references[reference] : null);
       updateMicrophone('idle');
       startedAt = performance.now();
       clock = setInterval(() => {
@@ -237,22 +239,9 @@ export function startFirstNote(root, {level, exercise, ear = false, returnTo = '
         pick('.take-clock').textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
         if (seconds >= 60) void toggleMicrophone();
       }, 200);
-      const result = await capture.result;
-      if (disposed || version !== epoch) return;
-      stopAudio();
-      if (!result) {
-        incidentMessage = 'La prise est vide. Enregistre quelques secondes, puis réessaie.';
-        view('denied');
-        return;
-      }
-      take = result;
-      disposeTake = showTake(pick('.take-player'), take);
-      updateMicrophone('ready');
-      pick('#take-actions').hidden = false;
-      pick('#finish').focus({preventScroll: true});
     } catch (error) {
       if (!disposed && version === epoch) {
-        incidentMessage = error.name === 'NotAllowedError' ? 'Le micro est bloqué. Vérifie les autorisations du site.' : 'Le micro ou l’enregistrement est indisponible sur cet appareil.';
+        incidentMessage = error.name === 'NotAllowedError' ? 'Le micro est bloqué. Vérifie les autorisations du site.' : 'Le micro ou l’analyse est indisponible sur cet appareil.';
         view('denied');
       }
     }
@@ -267,10 +256,10 @@ export function startFirstNote(root, {level, exercise, ear = false, returnTo = '
       setPose('idle');
       updateReferenceButtons();
     }
-    if (['idle','loading','stopping'].includes(micState)) {
+    if (['idle','loading'].includes(micState)) {
       stopAudio();
       updateMicrophone('muted');
-      pick('.note-micro-status').textContent = 'Micro coupé. Relance l’enregistrement pour reprendre.';
+      pick('.note-micro-status').textContent = 'Micro coupé. Relance l’analyse pour reprendre.';
     }
   }
 
@@ -280,7 +269,6 @@ export function startFirstNote(root, {level, exercise, ear = false, returnTo = '
     disposed = true;
     stopAudio();
     audio.close();
-    disposeTake?.();
     document.removeEventListener('visibilitychange',pause);
   };
 }

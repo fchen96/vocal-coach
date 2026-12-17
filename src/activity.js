@@ -51,10 +51,10 @@ export function commitGoal(profile, type, target) {
   profile.commitment = { type, target, at: now.getTime(), day: day(now), startSessionCount: profile.sessions.length, earned: false };
 }
 
-export function recordSession(profile) {
+export function recordSession(profile, exercise, report) {
   const today = day();
   const newDay = !profile.sessions.some(session => session.day === today);
-  profile.sessions.push({ day: today, at: Date.now() });
+  profile.sessions.push({ day: today, at: Date.now(), exercise, report: report ?? undefined });
   const goal = profile.commitment;
   const goalWin = Boolean(goal && !goal.earned && goalCount(profile) >= goal.target);
   if (goalWin) {
