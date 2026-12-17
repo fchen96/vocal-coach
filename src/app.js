@@ -1,3 +1,4 @@
+import './monitoring.js';
 import './screens/lagon-mascot.js';
 import {illustration, stages} from './assets.js';
 import {questions, levelFromAnswers} from './content/diagnostic.js';
@@ -14,7 +15,7 @@ import {recordSession, trackVisit} from './activity.js';
 import {activityBadges, showCommitment, showCommitmentWin, showProfile} from './screens/activity.js';
 import {showConversation} from './screens/conversation.js';
 import {stopMicrophone} from './audio/microphone.js';
-import {showTake} from './audio/take.js';
+import {describe} from './history.js';
 
 const root = document.querySelector('#app');
 const profile = loadProfile();
@@ -64,10 +65,10 @@ function showStudio() {
 function showNote(practice, from, ear) {
   let finalized = false;
   const exercise = practice ? objectives[profile.voiceGoal] ?? objectives.justesse : firstNote;
-  cleanup = startFirstNote(root, {level: profile.level ?? 0, exercise, ear, returnTo: from === 'conversation' ? 'conversation' : 'accueil', onFinish(result, take) {
+  cleanup = startFirstNote(root, {level: profile.level ?? 0, exercise, ear, returnTo: from === 'conversation' ? 'conversation' : 'accueil', onFinish(result, report) {
     if (finalized) return;
     finalized = true;
-    noteResult = {result, practice, take, hold:exercise.hold, activity:recordSession(profile)};
+    noteResult = {result, practice, report, hold:exercise.hold, activity:recordSession(profile, practice ? profile.voiceGoal || 'justesse' : 'first', report)};
     if (!practice || !profile.firstNote) profile.firstNote = result;
     saveProfile(profile);
     location.replace('#bilan-note');
@@ -93,13 +94,14 @@ function showNoteSummary() {
         <h1 class="page-title">${found ? attempt.hold ? 'Tu as tenu la note !' : 'Tu as trouvé la note !' : 'Essai terminé !'}</h1>
         <p class="note-description">${found && attempt.hold ? 'Tu as gardé la hauteur de référence pendant la durée demandée.' : outcome.detail}</p>
         ${activityBadges(profile, attempt.activity)}
-        <div class="take-player"></div>
+        <div class="voice-report"></div>
+        <a href="#profil" class="quiet-link">Mes bilans vocaux</a>
         <div class="note-tip"><strong>Au prochain essai</strong><p>${outcome.tip}</p></div>
       </div>
       <div class="note-actions">${primary}
         ${action('objectif-vocal','Personnaliser ma pratique','subtle')}</div>
     </section>`;
-  cleanup = showTake(root.querySelector('.take-player'), attempt.take);
+  root.querySelector('.voice-report').textContent = describe(attempt.report);
 }
 
 function showObjectives() {
@@ -215,22 +217,22 @@ function showLesson(index, origin) {
     saveProfile(profile);
     selectedMap = null;
     location.replace('#' + origin);
-  }, onFinish(take, result) {
+  }, onFinish(report, result) {
     if (finalized) return;
     finalized = true;
     if (!previous) getProgress(level).push(index);
     profile.skipped[level] = profile.skipped[level].filter(item => item !== index);
-    const activity = recordSession(profile);
+    const activity = recordSession(profile, lesson.id, report);
     saveProfile(profile);
     selectedMap = null;
-    finishedLesson = {lesson, group, completed: groupDone(), points: previous ? 0 : lessonPoints, activity, take, level, result, origin};
+    finishedLesson = {lesson, group, completed: groupDone(), points: previous ? 0 : lessonPoints, activity, report, level, result, origin};
     location.replace(origin === 'accueil' ? '#bilan?origine=studio' : '#bilan');
   }});
 }
 
 function showSummary(origin) {
   if (!finishedLesson) { location.replace('#' + origin); return; }
-  const {lesson, group, completed, points, activity, take, level, result, origin: returnTo} = finishedLesson;
+  const {lesson, group, completed, points, activity, report, level, result, origin: returnTo} = finishedLesson;
   const next = nextLesson(profile, level);
   const inStudio = returnTo === 'accueil';
   const doneGroup = !inStudio && completed === group.lessons.length;
@@ -242,7 +244,8 @@ function showSummary(origin) {
         <p>${lesson.title}</p>
         ${result ? `<div class="note-tip"><strong>${outcomes[result].detail}</strong><p>${outcomes[result].tip}</p></div>` : ''}
         ${activityBadges(profile, activity)}
-        <div class="take-player"></div>
+        <div class="voice-report"></div>
+        <a href="#profil" class="quiet-link">Mes bilans vocaux</a>
         ${inStudio ? '' : `<div class="celebration-stats"><span><strong>${completed} / ${group.lessons.length}</strong><small>Sur cette carte</small></span><span><strong>${points ? '+' + points : '✓'}</strong><small>${points ? 'Points' : 'Révision'}</small></span></div>`}
         <div class="hero-actions">
           ${next ? lessonLink(next, returnTo, 'Leçon suivante →') : ''}
@@ -252,7 +255,7 @@ function showSummary(origin) {
       </div>
       <div class="hero-art">${illustration(level,'success')}</div>
     </section>`;
-  cleanup = showTake(root.querySelector('.take-player'), take);
+  root.querySelector('.voice-report').textContent = describe(report);
 }
 
 let currentTab = 'accueil';

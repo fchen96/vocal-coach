@@ -1,0 +1,28 @@
+{
+  "name": "melody-vocal-coach",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "dependencies": {
+    "@sentry/browser": "^11.27.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.3",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "lint": "eslint .",
+    "format": "prettier --write '*.config.js' package.json src/profile.js src/monitoring.js tests .github/workflows",
+    "format:check": "prettier --check '*.config.js' package.json src/profile.js src/monitoring.js tests .github/workflows"
+  }
+}

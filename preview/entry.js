@@ -1,7 +1,10 @@
+import {mascot as mascotImage} from '../src/assets.js'
+const classicUrl = document.documentElement.hasAttribute('data-preview') ? '../classique.html' : './classique.html'
+
 const arrowRight = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>'
 const logo = `<div class="entry-logo"><svg aria-hidden="true" viewBox="0 0 32 32" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M3 14v5M9.5 9v14M16 4v24M22.5 10v12M29 14v4"/></svg>melody<span>.</span></div>`
 const mascot = `<div class="entry-art" aria-hidden="true">
-  <img src="../assets/mascot/lvl1_beginner/melodie_lvl1_idle.webp" alt="">
+  <img src="${mascotImage(0)}" alt="">
   <svg viewBox="0 0 300 300" fill="currentColor">
     <g transform="translate(37 64) rotate(-17)">
       <ellipse rx="7" ry="5"/><path d="M3 0v-26q14 6 11 16l-7-6V0Z"/>
@@ -33,6 +36,7 @@ export function entry(view,onEnter,initial='landing'){
           <p>Écoute Melody, essaie à ton rythme et reprends ta leçon quand tu veux.</p>
           <button class="primary" data-entry="signup">Chanter une leçon ${arrowRight}</button>
           <button data-entry="guest">Explorer le studio</button>
+          <a href="${classicUrl}">Ouvrir mon ancien parcours</a>
         </div>`:`<form novalidate>
           <h1 tabindex="-1">${login?'Retrouve ton studio':'Crée ton profil'}</h1>
           <p>${login?'Utilise la même adresse que lors de ta première visite sur cet appareil.':'Garde ta progression dans ce navigateur pour reprendre ta prochaine leçon.'}</p>
